@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authorizeAdmin, AuthorizationError } from '@/lib/auth/authorize';
+import { requirePermission, AuthorizationError } from '@/lib/rbac/authorize';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Authorize caller has 'enquiries.archive' permission (Owner & Admin only)
-    const caller = await authorizeAdmin('enquiries.archive');
+    // 1. Authorize caller has 'enquiry.archive' permission (Owner & Admin only)
+    await requirePermission('enquiry.archive');
 
     const body = await req.json();
     const { enquiryId, archive } = body;

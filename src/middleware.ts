@@ -32,6 +32,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Hide customer-facing tour package routes while preserving future architecture
+  if (url.pathname === '/packages' || url.pathname.startsWith('/packages/') || url.pathname === '/search') {
+    return NextResponse.redirect(new URL('/travel-assistance', request.url));
+  }
+
   // Public admin pages that do not require an active admin profile
   const publicAdminPaths = ['/admin/login', '/admin/set-password', '/admin/access-denied'];
   if (publicAdminPaths.includes(url.pathname)) {
@@ -75,6 +80,27 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
+    const { data: profile } = await supabase
+      .from('admin_profiles')
+      .select('role, is_active, status')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const isActiveStaff =
+      Boolean(profile) &&
+      profile!.is_active === true &&
+      (!profile!.status || profile!.status === 'active') &&
+      ['owner', 'admin', 'operations'].includes(profile!.role);
+
+    const hasPartnerPortalClaim =
+      typeof user.app_metadata?.portal_role === 'string' &&
+      ['driver', 'hotel', 'vendor', 'tour_leader'].includes(user.app_metadata.portal_role);
+
+    if (!isActiveStaff && !hasPartnerPortalClaim) {
+      const accessDeniedUrl = new URL('/admin/access-denied?reason=forbidden', request.url);
+      return NextResponse.redirect(accessDeniedUrl);
+    }
+
     return response;
   }
 
@@ -91,67 +117,29 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Verify active admin profile in database
-    let profileRole = 'admin';
-    let profileActive = false;
-
-    const { data: profile } = await supabase
+    // Verify active admin profile strictly in database — never auto-provision from middleware
+    const { data: profile, error: profileError } = await supabase
       .from('admin_profiles')
-      .select('role, is_active')
+      .select('role, is_active, status')
       .eq('id', user.id)
       .maybeSingle();
 
-    if (profile) {
-      profileRole = profile.role;
-      profileActive = profile.is_active;
-    } else {
-      // Self-healing: Query via Service Role Client to provision missing admin_profiles for invited auth users
-      try {
-        const { createServiceRoleClient } = await import('@/lib/supabase/service');
-        const serviceSupabase = createServiceRoleClient();
-
-        const { data: inv } = await serviceSupabase
-          .from('admin_invitations')
-          .select('role, department_id, full_name')
-          .eq('email', user.email?.toLowerCase().trim() || '')
-          .maybeSingle();
-
-        const newRole = inv?.role || 'admin';
-
-        const { data: healedProfile } = await serviceSupabase
-          .from('admin_profiles')
-          .upsert({
-            id: user.id,
-            full_name: user.user_metadata?.full_name || inv?.full_name || user.email?.split('@')[0] || 'Admin User',
-            role: newRole,
-            department_id: inv?.department_id || null,
-            status: 'active',
-            is_active: true,
-            updated_at: new Date().toISOString(),
-          })
-          .select('role, is_active')
-          .single();
-
-        if (healedProfile) {
-          profileRole = healedProfile.role;
-          profileActive = healedProfile.is_active;
-        }
-      } catch (err) {
-        console.error('[Middleware Self-Healing Exception]', err);
-      }
+    if (profileError || !profile) {
+      const accessDeniedUrl = new URL('/admin/access-denied?reason=unauthorized', request.url);
+      return NextResponse.redirect(accessDeniedUrl);
     }
 
-    if (!profileActive) {
+    if (!profile.is_active || (profile.status && profile.status !== 'active')) {
       const accessDeniedUrl = new URL('/admin/access-denied?reason=inactive', request.url);
       return NextResponse.redirect(accessDeniedUrl);
     }
 
-    // Guard /admin/team route: OWNER & ADMIN ONLY
-    if (url.pathname.startsWith('/admin/team')) {
-      if (!['owner', 'admin'].includes(profileRole)) {
-        const forbiddenUrl = new URL('/admin/access-denied?reason=forbidden', request.url);
-        return NextResponse.redirect(forbiddenUrl);
-      }
+    const { isValidRole } = await import('@/lib/rbac/roles');
+    const { hasModuleAccess } = await import('@/lib/rbac/permissions');
+
+    if (!isValidRole(profile.role) || !hasModuleAccess(profile.role, url.pathname)) {
+      const forbiddenUrl = new URL('/admin/access-denied?reason=forbidden', request.url);
+      return NextResponse.redirect(forbiddenUrl);
     }
   }
 
@@ -159,5 +147,14 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/driver/:path*', '/hotel-portal/:path*', '/vendor-portal/:path*', '/tour-leader/:path*'],
+  matcher: [
+    '/admin/:path*',
+    '/driver/:path*',
+    '/hotel-portal/:path*',
+    '/vendor-portal/:path*',
+    '/tour-leader/:path*',
+    '/packages',
+    '/packages/:path*',
+    '/search',
+  ],
 };

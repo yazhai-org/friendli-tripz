@@ -7,15 +7,10 @@ import { DestinationFilterParams, DestinationStatus } from '@/lib/types/destinat
 
 // Helper to check user permission
 async function checkPermission(requiredPermission: string) {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  const caller = await requirePermission(requiredPermission as any);
   const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error('Unauthorized: Authentication required');
-  }
-  return { supabase, user };
+  return { supabase, user: { id: caller.userId }, caller };
 }
 
 // 1. Get List of Master Lookup Tables
@@ -493,8 +488,14 @@ export async function bulkUpdateDestinationStatus(ids: string[], status: Destina
 // 10. Increment View Count (Public Async Action)
 export async function incrementDestinationViewCount(slug: string) {
   try {
-    const supabase = await createServerSupabaseClient();
-    const { data } = await supabase.from('destinations').select('id, view_count').eq('slug', slug).single();
+    const { createServiceRoleClient } = await import('@/lib/supabase/service');
+    const supabase = createServiceRoleClient();
+    const { data } = await supabase
+      .from('destinations')
+      .select('id, view_count')
+      .eq('slug', slug)
+      .eq('website_visibility', true)
+      .maybeSingle();
     if (data) {
       await supabase
         .from('destinations')

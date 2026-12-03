@@ -69,7 +69,46 @@ export async function POST(req: NextRequest) {
     const appUrl = baseAppUrl.replace(/\/$/, '');
     const redirectTo = `${appUrl}/admin/set-password`;
 
-    // 2. Send Invitation via Supabase Auth Admin API
+    // 2. Check existing user/profile state before issuing invitation
+    const { data: usersPage } = await serviceClient.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    });
+    const matchedAuthUser = usersPage?.users?.find(
+      (u) => u.email?.toLowerCase().trim() === trimmedEmail
+    );
+
+    if (matchedAuthUser) {
+      const { data: existingProfile } = await serviceClient
+        .from('admin_profiles')
+        .select('id, role, is_active, status')
+        .eq('id', matchedAuthUser.id)
+        .maybeSingle();
+
+      if (existingProfile) {
+        if (existingProfile.is_active && existingProfile.status === 'active') {
+          return NextResponse.json(
+            { success: false, error: 'User already has an active admin profile.' },
+            { status: 409 }
+          );
+        }
+
+        if (
+          (!existingProfile.is_active && existingProfile.status !== 'invited') ||
+          ['inactive', 'suspended', 'deactivated'].includes(existingProfile.status || '')
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Inactive or suspended admin accounts cannot be reactivated via invite. Use team status activation.',
+            },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
+    // 3. Send Invitation via Supabase Auth Admin API
     const { data: inviteData, error: inviteError } = await serviceClient.auth.admin.inviteUserByEmail(
       trimmedEmail,
       {
@@ -84,14 +123,14 @@ export async function POST(req: NextRequest) {
     if (inviteError || !inviteData.user) {
       console.error('Supabase Auth invite error:', inviteError);
       return NextResponse.json(
-        { success: false, error: inviteError?.message || 'Failed to send invitation email.' },
+        { success: false, error: 'Failed to send invitation email.' },
         { status: 400 }
       );
     }
 
     const invitedUserId = inviteData.user.id;
 
-    // 3. Upsert admin profile record safely with department & phone assignment
+    // 4. Create or update pending invited profile (remains is_active=false until invite acceptance)
     const { error: profileError } = await serviceClient
       .from('admin_profiles')
       .upsert({
@@ -100,7 +139,7 @@ export async function POST(req: NextRequest) {
         phone: trimmedPhone,
         role: role,
         department_id: departmentId || null,
-        is_active: true,
+        is_active: false,
         status: 'invited',
         created_by: caller.userId,
         updated_at: new Date().toISOString(),
@@ -110,7 +149,14 @@ export async function POST(req: NextRequest) {
       console.error('Admin profile upsert error:', profileError);
     }
 
-    // 4. Record invitation record in admin_invitations table
+    // Expire any stale pending invitations for this email before creating a fresh one
+    await serviceClient
+      .from('admin_invitations')
+      .update({ status: 'expired' })
+      .eq('email', trimmedEmail)
+      .eq('status', 'pending');
+
+    // 5. Record invitation record in admin_invitations table
     await serviceClient.from('admin_invitations').insert({
       email: trimmedEmail,
       full_name: trimmedName,

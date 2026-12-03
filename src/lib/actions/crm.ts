@@ -4,26 +4,28 @@ import { createClient } from '@/lib/supabase/server';
 import { CustomerProfileItem } from '@/lib/types/crm';
 
 export async function getCustomerProfiles(): Promise<CustomerProfileItem[]> {
-  return [
-    {
-      id: 'c-1',
-      fullName: 'Rahul Sharma',
-      email: 'rahul.sharma@example.com',
-      phone: '+91 98765 43210',
-      totalTripsCompleted: 2,
-      lifetimeValue: 58000,
-      segmentTier: 'High Value',
-      preferredTravelStyle: 'Honeymoon / Relaxed',
-    },
-    {
-      id: 'c-2',
-      fullName: 'Priya Iyer',
-      email: 'priya.iyer@example.com',
-      phone: '+91 98421 87654',
-      totalTripsCompleted: 1,
-      lifetimeValue: 24500,
-      segmentTier: 'Repeat Traveller',
-      preferredTravelStyle: 'Family Stays',
-    }
-  ];
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('crm.view');
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('customer_profiles')
+    .select('id, full_name, email, phone, total_trips_completed, lifetime_value, segment_tier, preferred_travel_style')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data.map((c: any) => ({
+    id: c.id,
+    fullName: c.full_name,
+    email: c.email || '',
+    phone: c.phone || '',
+    totalTripsCompleted: Number(c.total_trips_completed || 0),
+    lifetimeValue: Number(c.lifetime_value || 0),
+    segmentTier: c.segment_tier || 'Standard',
+    preferredTravelStyle: c.preferred_travel_style || 'Flexible',
+  }));
 }

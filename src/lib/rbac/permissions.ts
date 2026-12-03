@@ -7,6 +7,23 @@ export type Permission =
   | 'enquiry.update'
   | 'enquiry.assign'
   | 'enquiry.notes'
+  | 'enquiry.archive'
+  | 'booking.view'
+  | 'booking.create'
+  | 'booking.update'
+  | 'booking.delete'
+  | 'finance.view'
+  | 'finance.manage'
+  | 'operations.view'
+  | 'operations.manage'
+  | 'crm.view'
+  | 'crm.manage'
+  | 'analytics.view'
+  | 'marketing.manage'
+  | 'security.view'
+  | 'security.manage'
+  | 'sysadmin.view'
+  | 'sysadmin.manage'
   | 'destination.view'
   | 'destination.create'
   | 'destination.update'
@@ -42,7 +59,13 @@ export type Permission =
   | 'team.transfer_ownership'
   | 'settings.view'
   | 'settings.manage'
-  | 'audit.view';
+  | 'audit.view'
+  | 'legal.view'
+  | 'legal.create'
+  | 'legal.update'
+  | 'legal.publish'
+  | 'legal.acceptance.view'
+  | 'legal.grievance.manage';
 
 export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
   owner: [
@@ -52,6 +75,23 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     'enquiry.update',
     'enquiry.assign',
     'enquiry.notes',
+    'enquiry.archive',
+    'booking.view',
+    'booking.create',
+    'booking.update',
+    'booking.delete',
+    'finance.view',
+    'finance.manage',
+    'operations.view',
+    'operations.manage',
+    'crm.view',
+    'crm.manage',
+    'analytics.view',
+    'marketing.manage',
+    'security.view',
+    'security.manage',
+    'sysadmin.view',
+    'sysadmin.manage',
     'destination.view',
     'destination.create',
     'destination.update',
@@ -88,6 +128,12 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     'settings.view',
     'settings.manage',
     'audit.view',
+    'legal.view',
+    'legal.create',
+    'legal.update',
+    'legal.publish',
+    'legal.acceptance.view',
+    'legal.grievance.manage',
   ],
   admin: [
     'dashboard.view',
@@ -96,6 +142,21 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     'enquiry.update',
     'enquiry.assign',
     'enquiry.notes',
+    'enquiry.archive',
+    'booking.view',
+    'booking.create',
+    'booking.update',
+    'booking.delete',
+    'finance.view',
+    'finance.manage',
+    'operations.view',
+    'operations.manage',
+    'crm.view',
+    'crm.manage',
+    'analytics.view',
+    'marketing.manage',
+    'security.view',
+    'sysadmin.view',
     'destination.view',
     'destination.create',
     'destination.update',
@@ -130,6 +191,12 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     'settings.view',
     'settings.manage',
     'audit.view',
+    'legal.view',
+    'legal.create',
+    'legal.update',
+    'legal.publish',
+    'legal.acceptance.view',
+    'legal.grievance.manage',
   ],
   operations: [
     'dashboard.view',
@@ -137,6 +204,11 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     'enquiry.create',
     'enquiry.update',
     'enquiry.notes',
+    'booking.view',
+    'booking.create',
+    'booking.update',
+    'operations.view',
+    'operations.manage',
     'destination.view',
     'destination.create',
     'destination.update',
@@ -154,26 +226,54 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     'enquiry.view',
     'enquiry.update',
     'enquiry.notes',
+    'booking.view',
+    'crm.view',
+    'operations.view',
     'tracker.view',
     'tracker.update',
   ],
 };
 
-// Module path permission mapping
+// Module path permission mapping (matched longest-prefix-first in hasModuleAccess)
 export const MODULE_ACCESS_MAP: Record<string, AdminRole[]> = {
   '/admin': ['owner', 'admin', 'operations', 'support'],
   '/admin/enquiries': ['owner', 'admin', 'operations', 'support'],
+  '/admin/bookings': ['owner', 'admin', 'operations', 'support'],
+  '/admin/arrivals': ['owner', 'admin', 'operations', 'support'],
+  '/admin/calendar': ['owner', 'admin', 'operations', 'support'],
+  '/admin/search': ['owner', 'admin', 'operations', 'support'],
+  '/admin/departures': ['owner', 'admin', 'operations'],
+  '/admin/operations': ['owner', 'admin', 'operations'],
   '/admin/destinations': ['owner', 'admin', 'operations'],
+  '/admin/attractions': ['owner', 'admin', 'operations'],
   '/admin/experiences': ['owner', 'admin', 'operations'],
   '/admin/packages': ['owner', 'admin', 'operations'],
+  '/admin/ai-copilot': ['owner', 'admin', 'operations'],
+  '/admin/realtime': ['owner', 'admin', 'operations'],
   '/admin/blogs': ['owner', 'admin'],
   '/admin/faqs': ['owner', 'admin'],
   '/admin/homepage-cms': ['owner', 'admin'],
   '/admin/testimonials': ['owner', 'admin'],
+  '/admin/crm': ['owner', 'admin', 'support'],
+  '/admin/marketing': ['owner', 'admin'],
+  '/admin/finance': ['owner', 'admin'],
+  '/admin/analytics': ['owner', 'admin'],
+  '/admin/bi': ['owner', 'admin'],
   '/admin/trip-tracker': ['owner', 'admin', 'operations', 'support'],
   '/admin/team': ['owner', 'admin'],
   '/admin/settings': ['owner', 'admin'],
   '/admin/audit-logs': ['owner', 'admin'],
+  '/admin/security': ['owner', 'admin'],
+  '/admin/sysadmin': ['owner', 'admin'],
+  '/admin/api-keys': ['owner', 'admin'],
+  '/admin/integrations': ['owner', 'admin'],
+  '/admin/jobs': ['owner', 'admin'],
+  '/admin/observability': ['owner', 'admin'],
+  '/admin/bulk-enquiries': ['owner', 'admin', 'operations', 'support'],
+  '/admin/partners': ['owner', 'admin', 'operations'],
+  '/admin/legal': ['owner', 'admin'],
+  '/admin/tutorials': ['owner', 'admin'],
+  '/admin/quality': ['owner', 'admin', 'support'],
 };
 
 export function hasPermission(role: string, permission: Permission): boolean {
@@ -189,7 +289,12 @@ export function getRolePermissions(role: string): Permission[] {
 export function hasModuleAccess(role: string, modulePath: string): boolean {
   const normalized = modulePath === '/admin' ? '/admin' : modulePath.replace(/\/$/, '');
 
-  for (const [pathKey, allowedRoles] of Object.entries(MODULE_ACCESS_MAP)) {
+  // Match longest prefix first so '/admin' does not shadow specific '/admin/*' restrictions
+  const sortedEntries = Object.entries(MODULE_ACCESS_MAP).sort(
+    (a, b) => b[0].length - a[0].length
+  );
+
+  for (const [pathKey, allowedRoles] of sortedEntries) {
     if (normalized === pathKey || normalized.startsWith(`${pathKey}/`)) {
       return allowedRoles.includes(role as AdminRole);
     }

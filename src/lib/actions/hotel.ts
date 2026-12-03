@@ -4,30 +4,35 @@ import { createClient } from '@/lib/supabase/server';
 import { HotelArrivalItem } from '@/lib/types/hotel';
 
 export async function getUpcomingHotelArrivals(): Promise<HotelArrivalItem[]> {
-  return [
-    {
-      id: 'arr-1',
-      bookingCode: 'FT-2026-9001',
-      leadGuestName: 'Rahul Sharma',
-      roomCategory: 'Valley View Suite',
-      roomsCount: 1,
-      checkInDate: '2026-10-15',
-      checkOutDate: '2026-10-18',
-      mealPlan: 'MAP (Breakfast & Dinner Included)',
-      specialRequests: '2nd floor lake view room requested.',
-      checkInStatus: 'checked_in',
-    },
-    {
-      id: 'arr-2',
-      bookingCode: 'FT-2026-9002',
-      leadGuestName: 'Priya Iyer',
-      roomCategory: 'Lake View Room',
-      roomsCount: 2,
-      checkInDate: '2026-10-15',
-      checkOutDate: '2026-10-17',
-      mealPlan: 'CP (Continental Breakfast)',
-      specialRequests: 'Early check-in at 11:00 AM.',
-      checkInStatus: 'pending',
-    }
-  ];
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Unauthorized: Authentication required');
+
+  if (user.app_metadata?.portal_role !== 'hotel') {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    await requirePermission('operations.view');
+  }
+
+  const { data, error } = await supabase
+    .from('hotel_allocations')
+    .select('id, hotel_name, room_category, allocated_rooms_count, check_in_date, check_out_date, voucher_status')
+    .order('check_in_date', { ascending: true })
+    .limit(50);
+
+  if (error || !data) return [];
+
+  return data.map((h: any) => ({
+    id: h.id,
+    bookingCode: '',
+    leadGuestName: h.hotel_name,
+    roomCategory: h.room_category || '',
+    roomsCount: Number(h.allocated_rooms_count || 1),
+    checkInDate: h.check_in_date || '',
+    checkOutDate: h.check_out_date || '',
+    mealPlan: '',
+    specialRequests: '',
+    checkInStatus: h.voucher_status || 'pending',
+  }));
 }

@@ -15,7 +15,7 @@ export const GlassSearch: React.FC = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(`${ROUTES.PACKAGES}?dest=${encodeURIComponent(destination)}`);
+    router.push(`${ROUTES.TRAVEL_ASSISTANCE}?destination=${encodeURIComponent(destination)}`);
   };
 
   return (

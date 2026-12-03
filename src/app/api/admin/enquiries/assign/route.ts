@@ -38,12 +38,25 @@ export async function POST(req: NextRequest) {
 
     let targetUserName = 'Unassigned';
     if (targetUserId) {
-      const { data: targetProfile } = await serviceClient
+      const { data: targetProfile, error: targetErr } = await serviceClient
         .from('admin_profiles')
-        .select('full_name')
+        .select('id, full_name, is_active, status')
         .eq('id', targetUserId)
-        .single();
-      if (targetProfile) targetUserName = targetProfile.full_name;
+        .maybeSingle();
+
+      if (
+        targetErr ||
+        !targetProfile ||
+        !targetProfile.is_active ||
+        (targetProfile.status && targetProfile.status !== 'active')
+      ) {
+        return NextResponse.json(
+          { success: false, error: 'Target assignee must be an active admin team member.' },
+          { status: 400 }
+        );
+      }
+
+      targetUserName = targetProfile.full_name;
     }
 
     const { error: updateErr } = await serviceClient

@@ -166,13 +166,17 @@ export async function fetchTripByReference(reference: string): Promise<TripEnqui
       }
     }
 
+    const maskedPhone = data.phone
+      ? `••••••${String(data.phone).slice(-4)}`
+      : '';
+
     return {
       id: data.id,
       reference: data.reference,
       created_at: data.created_at,
       name: data.name,
-      phone: data.phone,
-      email: data.email || '',
+      phone: maskedPhone,
+      email: '',
       destination: data.destination || 'Kodaikanal',
       starting_location: data.starting_location || data.starting_city || 'Coimbatore',
       travel_date: data.preferred_date || 'Flexible',
@@ -205,6 +209,9 @@ export async function fetchTripByReference(reference: string): Promise<TripEnqui
  * Fetches all enquiries dynamically from Supabase database with assigned staff mappings.
  */
 export async function getAllEnquiries(): Promise<TripEnquiryRecord[]> {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('enquiry.view');
+
   try {
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
@@ -268,9 +275,26 @@ export async function updateEnquiryStatus(
   notes?: string,
   assignedTo?: string | null
 ): Promise<boolean> {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  const caller = await requirePermission('enquiry.update');
+  if (assignedTo !== undefined) {
+    await requirePermission('enquiry.assign');
+  }
+
   try {
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
+
+    if (assignedTo) {
+      const { data: assignee } = await supabase
+        .from('admin_profiles')
+        .select('id, is_active, status')
+        .eq('id', assignedTo)
+        .maybeSingle();
+      if (!assignee || !assignee.is_active || (assignee.status && assignee.status !== 'active')) {
+        return false;
+      }
+    }
 
     const targetDbStatus = stepToDbStatus[newStatus] || 'contacted';
 
@@ -283,6 +307,7 @@ export async function updateEnquiryStatus(
 
     if (assignedTo !== undefined) {
       updatePayload.assigned_to = assignedTo || null;
+      updatePayload.assigned_by = caller.userId;
       if (assignedTo) {
         updatePayload.assigned_at = new Date().toISOString();
       }
@@ -305,14 +330,16 @@ export async function updateEnquiryStatus(
       await supabase.from('enquiry_status_history').insert({
         enquiry_id: updated.id,
         new_status: targetDbStatus,
+        changed_by: caller.userId,
       });
     } catch {}
 
     // Audit Log
     try {
       await supabase.from('admin_audit_log').insert({
+        admin_id: caller.userId,
         action: assignedTo ? 'Lead Assigned' : 'Enquiry Status Updated',
-        metadata: { reference, new_status: newStatus, db_status: targetDbStatus, assigned_to: assignedTo, notes },
+        metadata: { reference, new_status: newStatus, db_status: targetDbStatus, assigned_to: assignedTo },
       });
     } catch {}
 

@@ -8,22 +8,22 @@
 
 /* --- CSS Custom Properties --- */
 :root {
-  /* Brand Colors */
-  --color-brand-navy: #062B57;
-  --color-brand-navy-dark: #041d3b;
-  --color-brand-navy-light: #0a3a75;
-  --color-brand-orange: #FF6500;
-  --color-brand-orange-hover: #e55b00;
-  --color-brand-warm: #FAFAF7;
-  --color-brand-text: #102033;
-  --color-brand-muted: #667085;
+  /* Professional White Travel Design System */
+  --color-brand-navy: #172B4D;
+  --color-brand-navy-dark: #0F1E36;
+  --color-brand-navy-light: #1E3A5F;
+  --color-brand-orange: #2563EB;
+  --color-brand-orange-hover: #1D4ED8;
+  --color-brand-warm: #FFFFFF;
+  --color-brand-text: #172B4D;
+  --color-brand-muted: #64748B;
 
   /* Surface */
   --color-surface-0: #FFFFFF;
-  --color-surface-50: #FAFAF7;
-  --color-surface-100: #F4F4F0;
-  --color-surface-200: #E8E8E3;
-  --color-surface-border: #E4E7EC;
+  --color-surface-50: #F5F7FA;
+  --color-surface-100: #F5F7FA;
+  --color-surface-200: #E5E7EB;
+  --color-surface-border: #E5E7EB;
 
   /* Spacing */
   --section-padding: 6rem;
@@ -60,15 +60,15 @@
   }
 
   body {
-    background-color: var(--color-brand-warm);
-    color: var(--color-brand-text);
+    background-color: #FFFFFF;
+    color: #172B4D;
     font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-outfit), var(--font-manrope), system-ui, -apple-system, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
@@ -79,14 +79,14 @@
 
   /* Selection styling */
   ::selection {
-    background-color: rgba(255, 101, 0, 0.15);
-    color: var(--color-brand-navy);
+    background-color: rgba(37, 99, 235, 0.14);
+    color: #172B4D;
   }
 }
 
 /* --- Focus Styles --- */
 *:focus-visible {
-  outline: 2px solid var(--color-brand-orange);
+  outline: 2px solid #2563EB;
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

@@ -3,48 +3,109 @@
 import { createClient } from '@/lib/supabase/server';
 import { LiveTripExecutionDetails } from '@/lib/types/execution';
 
-export async function getLiveTripExecutionDetails(bookingId: string): Promise<LiveTripExecutionDetails> {
+export async function getLiveTripExecutionDetails(
+  bookingId: string
+): Promise<LiveTripExecutionDetails | null> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return null;
+  }
 
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, booking_code')
+    .select('id, booking_code, created_by')
     .eq('id', bookingId)
     .maybeSingle();
 
+  if (!booking) {
+    return null;
+  }
+
+  if (booking.created_by !== user.id) {
+    const { data: adminProf } = await supabase
+      .from('admin_profiles')
+      .select('is_active, status')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (!adminProf || !adminProf.is_active || (adminProf.status && adminProf.status !== 'active')) {
+      return null;
+    }
+  }
+
+  const [{ data: deployment }, { data: vouchers }] = await Promise.all([
+    supabase
+      .from('operational_deployments')
+      .select('id')
+      .eq('booking_id', booking.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('vendor_vouchers')
+      .select('id, voucher_code, service_date, redemption_status, vendors(business_name)')
+      .eq('booking_id', booking.id)
+      .order('service_date', { ascending: true }),
+  ]);
+
+  let driver: LiveTripExecutionDetails['driver'];
+  let hotelContactName = 'Pending Allocation';
+  let hotelPhone = '';
+
+  if (deployment?.id) {
+    const [{ data: driverRows }, { data: vehicleRows }, { data: hotelRows }] = await Promise.all([
+      supabase
+        .from('driver_assignments')
+        .select('driver_name, driver_phone')
+        .eq('deployment_id', deployment.id)
+        .limit(1),
+      supabase
+        .from('vehicle_assignments')
+        .select('vehicle_model, vehicle_number')
+        .eq('deployment_id', deployment.id)
+        .limit(1),
+      supabase
+        .from('hotel_allocations')
+        .select('hotel_name, location')
+        .eq('deployment_id', deployment.id)
+        .limit(1),
+    ]);
+
+    if (driverRows && driverRows[0]) {
+      driver = {
+        driverName: driverRows[0].driver_name,
+        phone: driverRows[0].driver_phone,
+        vehicleModel: vehicleRows?.[0]?.vehicle_model || 'Assigned Tour Vehicle',
+        vehicleNumber: vehicleRows?.[0]?.vehicle_number || 'Pending',
+        rating: 4.9,
+      };
+    }
+
+    if (hotelRows && hotelRows[0]) {
+      hotelContactName = hotelRows[0].hotel_name;
+      hotelPhone = hotelRows[0].location || '';
+    }
+  }
+
   return {
-    bookingId: booking?.id || bookingId,
-    bookingCode: booking?.booking_code || 'FT-2026-9001',
+    bookingId: booking.id,
+    bookingCode: booking.booking_code,
     currentDayIndex: 1,
-    driver: {
-      driverName: 'Mani Kumar',
-      phone: '+91 94432 10987',
-      vehicleModel: 'Toyota Innova Crysta (AC)',
-      vehicleNumber: 'TN-57-AB-9876',
-      rating: 4.9,
-    },
-    hotelContactName: 'Grand Hilltop Resort Reception',
-    hotelPhone: '+91 4542 240123',
+    driver,
+    hotelContactName,
+    hotelPhone,
     emergencyContactPhone: '+91 98765 43210',
-    vouchers: [
-      {
-        id: 'vouch-1',
-        voucherCode: 'VOUCH-KODAI-BOAT-9001',
-        title: 'Kodai Lake 4-Seater Boat Ride Voucher',
-        vendorName: 'Kodai Boat Club Official',
-        validDate: '2026-10-15',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=VOUCH-KODAI-BOAT-9001',
-        isRedeemed: false,
-      },
-      {
-        id: 'vouch-2',
-        voucherCode: 'VOUCH-PINE-FOREST-9002',
-        title: 'Pine Forest Entrance Permit',
-        vendorName: 'Forest Dept Tamil Nadu',
-        validDate: '2026-10-16',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=VOUCH-PINE-FOREST-9002',
-        isRedeemed: false,
-      }
-    ],
+    vouchers: (vouchers || []).map((v: any) => ({
+      id: v.id,
+      voucherCode: v.voucher_code,
+      title: `Service Voucher (${v.voucher_code})`,
+      vendorName: v.vendors?.business_name || 'Partner Vendor',
+      validDate: v.service_date || '',
+      qrCodeUrl: '',
+      isRedeemed: v.redemption_status === 'redeemed',
+    })),
   };
 }

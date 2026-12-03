@@ -1,14 +1,6 @@
 import { redirect } from 'next/navigation';
+import { ROUTES } from '@/lib/routes';
 
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const { q } = await searchParams;
-  if (q) {
-    redirect(`/packages?searchQuery=${encodeURIComponent(q)}`);
-  } else {
-    redirect('/packages');
-  }
+export default function SearchPage() {
+  redirect(ROUTES.TRAVEL_ASSISTANCE);
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission, AuthorizationError } from '@/lib/rbac/authorize';
 import { createServiceRoleClient } from '@/lib/supabase/service';
+import { canManageTargetRole, AdminRole } from '@/lib/rbac/roles';
 import { logActivity } from '@/lib/rbac/audit';
 
 export async function POST(req: NextRequest) {
@@ -10,14 +11,49 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { invitationId, email } = body;
 
-    if (!email || typeof email !== 'string') {
+    if (!invitationId || typeof invitationId !== 'string' || !email || typeof email !== 'string') {
       return NextResponse.json(
-        { success: false, error: 'Target invitation email is required.' },
+        { success: false, error: 'Valid invitation ID and email are required.' },
         { status: 400 }
       );
     }
 
+    const cleanEmail = email.trim().toLowerCase();
     const serviceClient = createServiceRoleClient();
+
+    const { data: inv, error: invErr } = await serviceClient
+      .from('admin_invitations')
+      .select('id, email, role, status')
+      .eq('id', invitationId)
+      .maybeSingle();
+
+    if (invErr || !inv) {
+      return NextResponse.json(
+        { success: false, error: 'Invitation record not found.' },
+        { status: 404 }
+      );
+    }
+
+    if (inv.email.toLowerCase().trim() !== cleanEmail) {
+      return NextResponse.json(
+        { success: false, error: 'Invitation email mismatch.' },
+        { status: 400 }
+      );
+    }
+
+    if (!['pending', 'expired'].includes(inv.status)) {
+      return NextResponse.json(
+        { success: false, error: `Cannot resend an invitation with status '${inv.status}'.` },
+        { status: 400 }
+      );
+    }
+
+    if (inv.role === 'owner' || !canManageTargetRole(caller.role, inv.role as AdminRole)) {
+      return NextResponse.json(
+        { success: false, error: 'You do not have permission to resend this invitation.' },
+        { status: 403 }
+      );
+    }
 
     // Determine production/development App URL dynamically
     let baseAppUrl = process.env.NEXT_PUBLIC_APP_URL || '';
@@ -34,27 +70,25 @@ export async function POST(req: NextRequest) {
     const redirectTo = `${appUrl}/admin/set-password`;
 
     // Resend invitation via Supabase Auth Admin API
-    const { data: inviteData, error: inviteError } = await serviceClient.auth.admin.inviteUserByEmail(
-      email.trim(),
+    const { error: inviteError } = await serviceClient.auth.admin.inviteUserByEmail(
+      cleanEmail,
       { redirectTo }
     );
 
     if (inviteError) {
       return NextResponse.json(
-        { success: false, error: inviteError.message || 'Failed to resend invitation.' },
+        { success: false, error: 'Failed to resend invitation.' },
         { status: 400 }
       );
     }
 
-    if (invitationId) {
-      await serviceClient
-        .from('admin_invitations')
-        .update({
-          status: 'pending',
-          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        })
-        .eq('id', invitationId);
-    }
+    await serviceClient
+      .from('admin_invitations')
+      .update({
+        status: 'pending',
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      })
+      .eq('id', invitationId);
 
     await logActivity({
       actorId: caller.userId,

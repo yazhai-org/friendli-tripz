@@ -1,4 +1,3 @@
-'use me';
 'use server';
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';
@@ -12,15 +11,10 @@ import {
 import { PackageFilterParams, PackageReleaseStatus } from '@/lib/types/package';
 
 async function checkPermission(requiredPermission: string) {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  const caller = await requirePermission(requiredPermission as any);
   const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error('Unauthorized: Authentication required');
-  }
-  return { supabase, user };
+  return { supabase, user: { id: caller.userId }, caller };
 }
 
 // 1. Get Package Families (Admin & Public)

@@ -3,8 +3,22 @@
 import { createClient } from '@/lib/supabase/server';
 import { VendorServiceOrder, VendorSettlementSummary } from '@/lib/types/vendor';
 
-export async function getVendorServiceOrders(): Promise<VendorServiceOrder[]> {
+async function verifyVendorPortalAccess() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Unauthorized: Authentication required');
+
+  if (user.app_metadata?.portal_role !== 'vendor') {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    await requirePermission('operations.view');
+  }
+  return supabase;
+}
+
+export async function getVendorServiceOrders(): Promise<VendorServiceOrder[]> {
+  const supabase = await verifyVendorPortalAccess();
 
   const { data, error } = await supabase
     .from('service_orders')
@@ -23,31 +37,8 @@ export async function getVendorServiceOrders(): Promise<VendorServiceOrder[]> {
     `)
     .order('service_date', { ascending: false });
 
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: 'ord-1',
-        orderCode: 'ORD-BOAT-9001',
-        serviceTitle: 'Kodai Lake 4-Seater Boat Ride Voucher',
-        eventDate: '2026-10-15',
-        passengerCount: 2,
-        grossAmount: 350,
-        netPayable: 298,
-        qrVoucherCode: 'VOUCH-KODAI-BOAT-9001',
-        isValidated: true,
-      },
-      {
-        id: 'ord-2',
-        orderCode: 'ORD-PINE-9002',
-        serviceTitle: 'Pine Forest Entry Permit Pass',
-        eventDate: '2026-10-16',
-        passengerCount: 2,
-        grossAmount: 100,
-        netPayable: 85,
-        qrVoucherCode: 'VOUCH-PINE-FOREST-9002',
-        isValidated: false,
-      }
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data.map((item: any) => ({
@@ -64,7 +55,7 @@ export async function getVendorServiceOrders(): Promise<VendorServiceOrder[]> {
 }
 
 export async function validateVendorQRVoucher(voucherCode: string): Promise<{ success: boolean; message: string }> {
-  const supabase = await createClient();
+  const supabase = await verifyVendorPortalAccess();
 
   const { data: voucher } = await supabase
     .from('vendor_vouchers')

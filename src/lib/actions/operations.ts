@@ -4,6 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { LiveDeploymentItem, OperationalAlertItem, PickupManifestEntry } from '@/lib/types/operations';
 
 export async function getLiveDeployments(): Promise<LiveDeploymentItem[]> {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('operations.view');
+
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -42,43 +45,8 @@ export async function getLiveDeployments(): Promise<LiveDeploymentItem[]> {
     `)
     .order('departure_date', { ascending: true });
 
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: '66666666-6666-6666-6666-666666666601',
-        bookingId: '55555555-5555-5555-5555-555555555502',
-        bookingCode: 'FT-2026-9001',
-        leadBookerName: 'Rahul Sharma',
-        departureDate: '2026-10-15',
-        returnDate: '2026-10-18',
-        status: 'ready',
-        readinessScore: 95,
-        delayMins: 0,
-        hasResourceConflict: false,
-        vehicle: { model: 'Toyota Innova Crysta 7-Seater', number: 'TN-57-AB-9876' },
-        driver: { name: 'Mani Kumar', phone: '+91 94432 10987' },
-        guide: { name: 'Suresh Raman', phone: '+91 98765 43211' },
-        hotel: { name: 'Grand Hilltop Resort', roomCategory: 'Valley View Suite', roomsCount: 1 },
-        passengerCount: 2,
-      },
-      {
-        id: '66666666-6666-6666-6666-666666666602',
-        bookingId: '55555555-5555-5555-5555-555555555503',
-        bookingCode: 'FT-2026-9002',
-        leadBookerName: 'Priya Iyer',
-        departureDate: '2026-10-15',
-        returnDate: '2026-10-17',
-        status: 'in_transit',
-        readinessScore: 100,
-        delayMins: 0,
-        hasResourceConflict: false,
-        vehicle: { model: 'Mahindra XUV700 AC', number: 'TN-38-CD-4321' },
-        driver: { name: 'Venkatesh S', phone: '+91 98421 87654' },
-        guide: { name: 'Anand K', phone: '+91 94431 12345' },
-        hotel: { name: 'Sterling Kodai Lake', roomCategory: 'Lake View Room', roomsCount: 2 },
-        passengerCount: 4,
-      }
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data.map((d: any) => {

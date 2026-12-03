@@ -107,6 +107,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       icon: Inbox,
       badge: newEnquiriesCount > 0 ? newEnquiriesCount : null,
     },
+    { label: 'Bulk & Wedding', href: '/admin/bulk-enquiries', icon: Users },
   ];
 
   // Section 2: Business
@@ -118,10 +119,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     exact?: boolean;
     permission?: Permission;
   }[] = [
-    { label: 'Packages', href: '/admin/packages', icon: Package, permission: 'destination.view' },
+    { label: 'B2B Partners', href: '/admin/partners', icon: Building2, permission: 'operations.view' },
+    { label: 'Quality & Feedback', href: '/admin/quality', icon: ShieldCheck, permission: 'enquiry.view' },
+    { label: 'Tutorials CMS', href: '/admin/tutorials', icon: Compass, permission: 'settings.manage' },
     { label: 'Destinations', href: '/admin/destinations', icon: MapPin, permission: 'destination.view' },
     { label: 'Attractions', href: '/admin/attractions', icon: Mountain, permission: 'destination.view' },
-    { label: 'Hotels & Partners', href: '/admin/crm', icon: Building2, permission: 'destination.view' },
   ];
 
   // Section 3: Administration

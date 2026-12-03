@@ -1,30 +1,35 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import './globals.css';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://friendlitripz.com'),
   title: {
-    default: 'Friendli Tripz | Travel. Vibe. Repeat.',
+    default: 'Friendli Tripz | Travel with Confidence — Bus, Train & Hotel Booking',
     template: '%s | Friendli Tripz',
   },
   description:
-    'Discover curated group trips, handpicked stays, and unforgettable experiences across Kodaikanal, Ooty, and Valparai.',
+    'Trusted Bus Booking, Train Booking, Hotel Booking, Bulk & Wedding Travel, B2B Partner Services, and Personalised Travel Assistance.',
   keywords: [
     'Friendli Tripz',
-    'group travel India',
-    'curated trips',
-    'social travel',
-    'Kodaikanal trip',
-    'Ooty trip',
-    'Valparai trip',
-    'travel lifestyle',
-    'weekend getaway India',
-    'hill station trips',
+    'bus booking India',
+    'train booking assistance',
+    'hotel booking',
+    'bulk travel enquiry',
+    'wedding travel coordination',
+    'B2B travel partners',
+    'travel assistance',
   ],
   openGraph: {
-    title: 'Friendli Tripz | Travel. Vibe. Repeat.',
+    title: 'Friendli Tripz | Travel with Confidence',
     description:
-      'Curated group trips built around great places, good company, and memorable experiences in Kodaikanal, Ooty, and Valparai.',
+      'Trusted Bus, Train, Hotel, Bulk & Wedding Travel, and Personalised Travel Assistance.',
     url: 'https://friendlitripz.com',
     siteName: 'Friendli Tripz',
     images: [
@@ -32,7 +37,7 @@ export const metadata: Metadata = {
         url: '/friendli/logo.png',
         width: 800,
         height: 600,
-        alt: 'Friendli Tripz — Travel Lifestyle Platform',
+        alt: 'Friendli Tripz',
       },
     ],
     locale: 'en_IN',
@@ -40,8 +45,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Friendli Tripz | Travel. Vibe. Repeat.',
-    description: 'Curated group trips built around great places, good company, and memorable experiences in Kodaikanal, Ooty, and Valparai.',
+    title: 'Friendli Tripz | Travel with Confidence',
+    description: 'Trusted Bus, Train, Hotel, and Personalised Travel Assistance.',
   },
   robots: {
     index: true,
@@ -61,7 +66,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#062B57',
+  themeColor: '#FFFFFF',
 };
 
 export default function RootLayout({
@@ -70,8 +75,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className="antialiased bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+    <html lang="en" className={`${inter.variable} scroll-smooth`}>
+      <body className="antialiased bg-white text-[#172B4D] min-h-screen flex flex-col font-sans">
         {children}
       </body>
     </html>

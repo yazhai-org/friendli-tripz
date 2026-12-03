@@ -6,6 +6,9 @@ import { DomainEvent } from '@/lib/types/platform';
 
 // 1. Publish Domain Event to Platform Event Bus
 export async function publishDomainEvent(event: DomainEvent) {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('operations.manage');
+
   const supabase = await createServerSupabaseClient();
 
   const { data, error } = await supabase
@@ -19,7 +22,7 @@ export async function publishDomainEvent(event: DomainEvent) {
     .select()
     .single();
 
-  if (error) throw new Error(`Event publication failed: ${error.message}`);
+  if (error) throw new Error('Event publication failed.');
   return data;
 }
 
@@ -33,6 +36,9 @@ export async function getBusinessCapabilities() {
 
 // 3. Record AI Plan Explanation
 export async function recordAIExplanation(planId: string, reasoningType: string, explanationText: string) {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('operations.manage');
+
   const supabase = await createServerSupabaseClient();
 
   const { data, error } = await supabase
@@ -46,6 +52,6 @@ export async function recordAIExplanation(planId: string, reasoningType: string,
     .select()
     .single();
 
-  if (error) throw new Error(`Failed to record AI explanation: ${error.message}`);
+  if (error) throw new Error('Failed to record AI explanation.');
   return data;
 }

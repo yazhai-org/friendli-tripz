@@ -5,15 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { packageDepartureSchema, PackageDepartureFormValues } from '@/lib/validations/departure';
 
 async function checkPermission(requiredPermission: string) {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  const caller = await requirePermission(requiredPermission as any);
   const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error('Unauthorized: Authentication required');
-  }
-  return { supabase, user };
+  return { supabase, user: { id: caller.userId }, caller };
 }
 
 // 1. Fetch Fixed Departures (Admin & Public)

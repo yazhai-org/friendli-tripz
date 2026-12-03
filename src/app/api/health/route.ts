@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createServiceRoleClient } from '@/lib/supabase/service';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { ApiResponse } from '@/lib/api/response';
 
 export const dynamic = 'force-dynamic';
@@ -19,16 +19,18 @@ export async function GET(request: NextRequest) {
   let isHealthy = false;
 
   try {
-    const supabase = createServiceRoleClient();
+    const supabase = await createServerSupabaseClient();
     const { error } = await supabase.from('destinations').select('id').limit(1);
     if (!error) {
       dbStatus = 'connected';
       isHealthy = true;
     } else {
-      dbStatus = `degraded: ${error.message}`;
+      console.error('[Health Check DB Error]', error.message);
+      dbStatus = 'degraded';
     }
-  } catch (err: any) {
-    dbStatus = `failed: ${err?.message || 'Connection error'}`;
+  } catch (err) {
+    console.error('[Health Check Exception]', err);
+    dbStatus = 'failed';
   }
 
   const payload = {

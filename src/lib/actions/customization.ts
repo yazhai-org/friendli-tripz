@@ -7,6 +7,9 @@ export async function recalculateCustomizedItinerary(
   payload: IncrementalReplannerPayload
 ): Promise<IncrementalReplannerResponse> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   // Fetch current package instance
   const { data: instance, error } = await supabase
@@ -16,8 +19,12 @@ export async function recalculateCustomizedItinerary(
     .single();
 
   if (error || !instance) {
-    // Fallback recalculation response if instance mock
-    return generateFallbackRecalculation(payload);
+    throw new Error('Package instance not found or access denied.');
+  }
+
+  if (instance.assigned_customer_id && instance.assigned_customer_id !== user?.id) {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    await requirePermission('booking.update');
   }
 
   const affectedNodes: AffectedNode[] = [];

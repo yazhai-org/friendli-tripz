@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Container } from '@/components/ui/Container';
-import { Search, Compass, Calendar, User, ArrowRight, Loader2, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { Search, Compass, Calendar, User, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
+import { lookupCustomerBooking } from '@/lib/actions/dashboard';
 
 export default function CustomerTripLookupPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -19,22 +19,13 @@ export default function CustomerTripLookupPage() {
 
     setLoading(true);
     setSearched(true);
-    const supabase = createClient();
 
     try {
-      const sanitized = query.replace(/[%_'"\\;]/g, '');
-      const { data, error } = await supabase
-        .from('bookings')
-        .select('*')
-        .or(`booking_code.ilike.%${sanitized}%,lead_booker_phone.ilike.%${sanitized}%,lead_booker_email.ilike.%${sanitized}%`)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Search error:', error);
-      }
+      const data = await lookupCustomerBooking(query);
       setBookings(data || []);
     } catch (err) {
       console.error('Lookup failed:', err);
+      setBookings([]);
     } finally {
       setLoading(false);
     }

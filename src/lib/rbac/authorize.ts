@@ -49,7 +49,7 @@ export async function requirePermission(
     throw new AuthorizationError('Admin profile not found.', 'PROFILE_NOT_FOUND', 403);
   }
 
-  if (!profile.is_active || profile.status === 'suspended' || profile.status === 'inactive') {
+  if (!profile.is_active || (profile.status && profile.status !== 'active')) {
     throw new AuthorizationError('Admin account is currently inactive or suspended.', 'PROFILE_INACTIVE', 403);
   }
 

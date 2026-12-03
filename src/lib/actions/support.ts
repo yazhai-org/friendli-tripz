@@ -3,9 +3,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { SupportTicketItem, KnowledgeBaseItem } from '@/lib/types/support';
 
-export async function createSupportTicket(subject: string, category: string, priority: string, messageText: string): Promise<{ success: boolean; ticketNumber: string }> {
+export async function createSupportTicket(subject: string, category: string, priority: string, messageText: string): Promise<{ success: boolean; ticketNumber: string; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, ticketNumber: '', error: 'Authentication required to create a support ticket.' };
+  }
 
   const ticketNumber = `TICK-${Math.floor(10000 + Math.random() * 90000)}`;
 
@@ -13,7 +17,7 @@ export async function createSupportTicket(subject: string, category: string, pri
     .from('support_tickets')
     .insert({
       ticket_number: ticketNumber,
-      user_id: user?.id || null,
+      user_id: user.id,
       subject,
       category,
       priority,
@@ -22,14 +26,16 @@ export async function createSupportTicket(subject: string, category: string, pri
     .select('id')
     .single();
 
-  if (ticket) {
-    await supabase.from('ticket_messages').insert({
-      ticket_id: ticket.id,
-      sender_type: 'customer',
-      sender_name: user?.email || 'Customer',
-      message_text: messageText,
-    });
+  if (error || !ticket) {
+    return { success: false, ticketNumber: '', error: 'Failed to create support ticket.' };
   }
+
+  await supabase.from('ticket_messages').insert({
+    ticket_id: ticket.id,
+    sender_type: 'customer',
+    sender_name: user.email || 'Customer',
+    message_text: messageText,
+  });
 
   return { success: true, ticketNumber };
 }

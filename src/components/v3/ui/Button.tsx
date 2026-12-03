@@ -28,17 +28,17 @@ type ButtonProps = ButtonAsButton | ButtonAsLink;
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand-orange text-white shadow-button hover:bg-brand-orange-hover hover:shadow-button-hover active:scale-[0.98]',
+    'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-sm transition-colors',
   secondary:
-    'bg-brand-navy text-white shadow-subtle hover:bg-brand-navy-light active:scale-[0.98]',
+    'bg-white text-[#2563EB] border border-[#E5E7EB] hover:bg-[#F5F7FA] transition-colors',
   outline:
-    'bg-transparent text-brand-navy border-2 border-brand-navy/20 hover:border-brand-navy hover:bg-brand-navy/5 active:scale-[0.98]',
+    'bg-white text-[#172B4D] border border-[#E5E7EB] hover:bg-[#F5F7FA] transition-colors',
   ghost:
-    'bg-transparent text-brand-navy hover:bg-surface-100 active:scale-[0.98]',
+    'bg-transparent text-[#172B4D] hover:bg-[#F5F7FA] transition-colors',
   danger:
-    'bg-accent-rose text-white shadow-sm hover:bg-red-600 active:scale-[0.98]',
+    'bg-[#DC2626] text-white hover:bg-red-700 transition-colors',
   glass:
-    'glass text-brand-navy hover:bg-white/80 active:scale-[0.98]',
+    'bg-white text-[#172B4D] border border-[#E5E7EB] hover:bg-[#F5F7FA] transition-colors',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

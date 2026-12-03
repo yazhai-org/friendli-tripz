@@ -27,7 +27,8 @@ export async function GET() {
     if (error instanceof AuthorizationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: error.status });
     }
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error('[Notifications GET Error]', error);
+    return NextResponse.json({ success: false, error: 'Failed to load notifications.' }, { status: 500 });
   }
 }
 
@@ -48,7 +49,8 @@ export async function POST(req: NextRequest) {
       await serviceClient
         .from('admin_notifications')
         .update({ is_read: true })
-        .in('id', notificationIds);
+        .in('id', notificationIds)
+        .or(`recipient_id.eq.${caller.userId},recipient_id.is.null`);
     }
 
     return NextResponse.json({ success: true });
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof AuthorizationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: error.status });
     }
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error('[Notifications POST Error]', error);
+    return NextResponse.json({ success: false, error: 'Failed to update notifications.' }, { status: 500 });
   }
 }

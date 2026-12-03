@@ -1,4 +1,3 @@
-'use me';
 'use server';
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';
@@ -13,6 +12,9 @@ export async function acquireInventoryHolds(items: HoldRequestItem[]): Promise<{
 }> {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: 'Authentication required to acquire inventory holds.' };
+  }
 
   const session_token = `SESS-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
   const expires_at = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15-minute hold
@@ -71,9 +73,32 @@ export async function acquireInventoryHolds(items: HoldRequestItem[]): Promise<{
   }
 }
 
+async function verifyReservationSessionAccess(sessionId: string) {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Unauthorized: Authentication required');
+
+  const { data: session } = await supabase
+    .from('reservation_sessions')
+    .select('id, user_id')
+    .eq('id', sessionId)
+    .maybeSingle();
+
+  if (!session) throw new Error('Reservation session not found');
+
+  if (session.user_id !== user.id) {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    await requirePermission('operations.manage');
+  }
+
+  return supabase;
+}
+
 // 2. Saga Rollback Session
 export async function rollbackReservationSession(sessionId: string) {
-  const supabase = await createServerSupabaseClient();
+  const supabase = await verifyReservationSessionAccess(sessionId);
 
   // Mark all holds as released
   await supabase
@@ -90,7 +115,7 @@ export async function rollbackReservationSession(sessionId: string) {
 
 // 3. Commit Reservation Session (On Successful Booking Confirmation)
 export async function commitReservationSession(sessionId: string) {
-  const supabase = await createServerSupabaseClient();
+  const supabase = await verifyReservationSessionAccess(sessionId);
 
   await supabase
     .from('inventory_reservations')

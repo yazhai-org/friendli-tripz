@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission, AuthorizationError } from '@/lib/rbac/authorize';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { logActivity } from '@/lib/rbac/audit';
-import { isValidRole, AdminRole } from '@/lib/rbac/roles';
+import { isValidRole, canManageTargetRole, AdminRole } from '@/lib/rbac/roles';
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,9 +37,9 @@ export async function POST(req: NextRequest) {
     const isTargetOwner = targetProfile.role === 'owner';
     const isSelf = targetUserId === caller.userId;
 
-    if (isTargetOwner && caller.role !== 'owner') {
+    if (!canManageTargetRole(caller.role, targetProfile.role as AdminRole)) {
       return NextResponse.json(
-        { success: false, error: 'Only an Owner can edit another Owner account.' },
+        { success: false, error: `You do not have permission to edit an '${targetProfile.role}' account.` },
         { status: 403 }
       );
     }
@@ -51,9 +51,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (isSelf && caller.role === 'owner' && status && status !== 'active') {
+    if (role && role !== targetProfile.role) {
+      if (isSelf) {
+        return NextResponse.json(
+          { success: false, error: 'You cannot change your own role.' },
+          { status: 403 }
+        );
+      }
+      if (!isValidRole(role) || !canManageTargetRole(caller.role, role as AdminRole)) {
+        return NextResponse.json(
+          { success: false, error: `You do not have permission to assign the '${role}' role.` },
+          { status: 403 }
+        );
+      }
+      await requirePermission('team.role_change', role as AdminRole);
+    }
+
+    if (isSelf && status && status !== 'active') {
       return NextResponse.json(
-        { success: false, error: 'As Owner, you cannot suspend or deactivate your own account.' },
+        { success: false, error: 'You cannot suspend or deactivate your own account.' },
         { status: 400 }
       );
     }
@@ -66,11 +82,12 @@ export async function POST(req: NextRequest) {
     if (phone !== undefined) updates.phone = phone ? phone.trim() : null;
     if (departmentId !== undefined) updates.department_id = departmentId || null;
 
-    if (role && isValidRole(role) && !isTargetOwner) {
+    if (role && isValidRole(role) && !isTargetOwner && !isSelf && canManageTargetRole(caller.role, role as AdminRole)) {
       updates.role = role;
     }
 
     if (status && ['active', 'inactive', 'suspended'].includes(status) && !isSelf) {
+      await requirePermission(status === 'active' ? 'team.activate' : 'team.deactivate');
       updates.status = status;
       updates.is_active = status === 'active';
     }

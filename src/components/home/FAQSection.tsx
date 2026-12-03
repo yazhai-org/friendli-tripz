@@ -12,29 +12,29 @@ interface FAQItem {
 
 const FAQS: FAQItem[] = [
   {
-    question: 'How do verified social cohorts work?',
+    question: 'What travel services does Friendli Tripz focus on right now?',
     answer:
-      'We keep our group sizes small (8-14 guests) and screen profiles to ensure a friendly, safe, and respectful environment. Whether traveling solo or with a partner, you join like-minded explorers.',
+      'We focus strictly on Bus Booking, Train Booking, Hotel Booking, Bulk & Wedding Travel, B2B Partner Services, and Personalised Travel Assistance so every customer receives dedicated support.',
   },
   {
-    question: 'What is included in the package price?',
+    question: 'How does live availability differ from enquiry-based assistance?',
     answer:
-      'All Friendli packages include handpicked accommodations (heritage bungalows or boutique stays), daily breakfast & dinner, private commercial transport for all 3 days, driver allowances, entry permits, and dedicated Tour Captain support.',
+      'Where verified live inventory is connected, we show it clearly. Where routes, group blocks, or special-assistance seats require supplier verification, our team confirms real availability directly with verified operators before you pay.',
   },
   {
-    question: 'How does the Offline Trip Vault pass work?',
+    question: 'How do checklists and travel documents work?',
     answer:
-      'Once booked, your itinerary, emergency contacts, driver details, and cryptographically signed HMAC-SHA256 QR voucher save directly to your mobile browser. Even in hill zones with zero network signal, your vouchers remain 100% accessible.',
+      'Confirmed travellers get a tailored Bus, Train, or Hotel checklist, opt-in journey reminders, and a clean downloadable Travel Document with boarding details and emergency contacts.',
   },
   {
-    question: 'What is your cancellation and refund policy?',
+    question: 'Can I book travel for a wedding, college trip, or corporate event?',
     answer:
-      'Cancellations requested >14 days prior to departure receive a 100% refund (minus Razorpay processing fees). Cancellations between 7-14 days receive a 50% cash refund or 100% trip credit voucher.',
+      'Yes! Use our Bulk & Wedding Travel form (/bulk-travel) to submit one combined enquiry covering buses, trains, hotel rooms, and special assistance.',
   },
   {
-    question: 'Can I customize dates or book a private group vehicle?',
+    question: 'Do you support priority assistance for senior citizens or families?',
     answer:
-      'Yes! Use our Trip Customizer tool (/customize) to tailor travel dates, guest count, and stay preferences. Our sales team will generate a custom quote within 5 minutes.',
+      'Yes. We coordinate boarding assistance, mobility support, and family-friendly hotel arrangements with verified suppliers and display clear supplier acceptance confirmation.',
   },
 ];
 

@@ -24,7 +24,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { createClient } from '@/lib/supabase/client';
-import { hasPermission } from '@/lib/auth/permissions';
+import { hasPermission } from '@/lib/rbac/permissions';
 import { convertEnquiryToBooking } from '@/lib/actions/booking';
 
 export interface EnquiryDetail {
@@ -264,7 +264,7 @@ export const EnquiryDetailClient: React.FC<EnquiryDetailClientProps> = ({
   const waFormattedPhone = waPhoneClean.startsWith('+') ? waPhoneClean.substring(1) : waPhoneClean.startsWith('91') ? waPhoneClean : `91${waPhoneClean.slice(-10)}`;
   const waHref = `https://wa.me/${waFormattedPhone}?text=${encodeURIComponent(waRaw)}`;
 
-  const canArchive = hasPermission(adminUser?.role || 'operations', 'enquiries.archive');
+  const canArchive = hasPermission(adminUser?.role || 'operations', 'enquiry.archive');
 
   return (
     <>

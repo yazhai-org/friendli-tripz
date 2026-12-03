@@ -1,9 +1,20 @@
 export const ROUTES = {
   HOME: '/',
+  BUS: '/bus',
+  TRAIN: '/train',
+  HOTELS: '/hotels',
+  BULK_TRAVEL: '/bulk-travel',
+  B2B_PARTNERS: '/b2b-partners',
+  B2B_DASHBOARD: '/b2b-partners/dashboard',
+  TRAVEL_ASSISTANCE: '/travel-assistance',
+  TRAVEL_GUIDES: '/travel-guides',
+  ABOUT: '/about',
+  CONTACT: '/contact',
   EXPLORE: '/discover',
   DISCOVER: '/discover',
   DESTINATIONS: '/destinations',
   EXPERIENCES: '/experiences',
+  /** Preserved for future phase — hidden from customer navigation */
   PACKAGES: '/packages',
   PLANNER: '/planner',
   ENQUIRE: '/enquire',
@@ -11,13 +22,22 @@ export const ROUTES = {
   TRACK_BOOKING: '/track',
   BLOGS: '/blogs',
   FAQS: '/faqs',
-  ABOUT: '/about',
-  CONTACT: '/contact',
   CUSTOMIZE: '/customize',
   REVIEWS: '/reviews',
   PRIVACY_POLICY: '/privacy-policy',
-  TERMS: '/terms',
-  CANCELLATION_POLICY: '/cancellation-policy',
+  TERMS: '/terms-and-conditions',
+  TERMS_AND_CONDITIONS: '/terms-and-conditions',
+  CANCELLATION_POLICY: '/cancellation-refund',
+  CANCELLATION_REFUND: '/cancellation-refund',
+  PAYMENT_POLICY: '/payment-policy',
+  COOKIE_POLICY: '/cookie-policy',
+  BOOKING_DISCLAIMER: '/booking-disclaimer',
+  BUS_TERMS: '/bus-terms',
+  TRAIN_TERMS: '/train-terms',
+  HOTEL_TERMS: '/hotel-terms',
+  BULK_TRAVEL_AGREEMENT: '/bulk-travel-agreement',
+  GRIEVANCE_POLICY: '/grievance-policy',
+  DISCLAIMER: '/disclaimer',
   KODAIKANAL: '/destinations/kodaikanal',
   OOTY: '/destinations/ooty',
   COORG: '/destinations/coorg',
@@ -29,35 +49,37 @@ export const ROUTES = {
 } as const;
 
 export const NAV_LINKS = [
-  { label: 'Explore', href: ROUTES.EXPLORE, hasMegaMenu: false },
-  { label: 'Experiences', href: ROUTES.EXPERIENCES, hasMegaMenu: false },
-  { label: 'Packages', href: ROUTES.PACKAGES, hasMegaMenu: false },
-  { label: 'AI Planner', href: ROUTES.PLANNER, hasMegaMenu: false },
-  { label: 'Blogs', href: ROUTES.BLOGS, hasMegaMenu: false },
-  { label: 'Track Booking', href: ROUTES.TRACK_BOOKING, hasMegaMenu: false },
+  { label: 'Home', href: ROUTES.HOME, hasMegaMenu: false },
+  { label: 'Bus', href: ROUTES.BUS, hasMegaMenu: false },
+  { label: 'Train', href: ROUTES.TRAIN, hasMegaMenu: false },
+  { label: 'Hotels', href: ROUTES.HOTELS, hasMegaMenu: false },
+  { label: 'Bulk Travel', href: ROUTES.BULK_TRAVEL, hasMegaMenu: false },
+  { label: 'B2B Partners', href: ROUTES.B2B_PARTNERS, hasMegaMenu: false },
+  { label: 'Travel Assistance', href: ROUTES.TRAVEL_ASSISTANCE, hasMegaMenu: false },
+  { label: 'Travel Guides', href: ROUTES.TRAVEL_GUIDES, hasMegaMenu: false },
   { label: 'About', href: ROUTES.ABOUT, hasMegaMenu: false },
   { label: 'Contact', href: ROUTES.CONTACT, hasMegaMenu: false },
 ] as const;
 
 export const MEGA_MENU_DATA = {
   Explore: {
-    title: 'Explore Places',
-    tagline: 'Misty hills, tea slopes & hidden glades',
+    title: 'Destinations We Assist',
+    tagline: 'Trusted routes, stays & on-ground coordination',
     items: [
-      { name: 'Kodaikanal', description: 'Misty pine trails & lakes', href: ROUTES.KODAIKANAL },
-      { name: 'Ooty', description: 'Tea gardens & toy train', href: ROUTES.OOTY },
-      { name: 'Coorg', description: 'Coffee plantations & waterfalls', href: ROUTES.COORG },
-      { name: 'Wayanad', description: 'Rainforests & cave trails', href: ROUTES.WAYANAD },
+      { name: 'Kodaikanal', description: 'Bus, train & hotel assistance', href: ROUTES.KODAIKANAL },
+      { name: 'Ooty', description: 'Nilgiri rail & verified stays', href: ROUTES.OOTY },
+      { name: 'Coorg', description: 'Intercity travel & family stays', href: ROUTES.COORG },
+      { name: 'Wayanad', description: 'Group & resort coordination', href: ROUTES.WAYANAD },
     ],
   },
 } as const;
 
 export const PRIMARY_CTA = {
-  label: 'Find Your Vibe',
-  href: ROUTES.EXPLORE,
+  label: 'Travel Assistance',
+  href: ROUTES.TRAVEL_ASSISTANCE,
 } as const;
 
 export const SECONDARY_CTA = {
-  label: 'Start Planning',
-  href: ROUTES.PLANNER,
+  label: 'Bulk & Wedding Enquiry',
+  href: ROUTES.BULK_TRAVEL,
 } as const;

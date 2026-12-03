@@ -4,7 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { TravelConstraints, AIPlannerResponse, AIExplanation, BookableItineraryItem } from '@/lib/types/ai';
 
 export async function processAIPlannerPrompt(prompt: string, defaultPassengers: number = 2): Promise<AIPlannerResponse> {
-  const supabase = await createClient();
+  const { createServiceRoleClient } = await import('@/lib/supabase/service');
+  const authClient = await createClient();
+  const {
+    data: { user },
+  } = await authClient.auth.getUser();
+  const supabase = createServiceRoleClient();
 
   // 1. EXTRACT CONSTRAINTS (Deterministic NLP Regex / Rule Parsing according to AI Rules)
   const constraints: TravelConstraints = extractConstraintsFromPrompt(prompt, defaultPassengers);

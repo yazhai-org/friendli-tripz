@@ -38,7 +38,7 @@ export async function authorizeAdmin(
 
   const { data: profile, error: profileError } = await supabase
     .from('admin_profiles')
-    .select('id, full_name, role, is_active')
+    .select('id, full_name, role, is_active, status')
     .eq('id', user.id)
     .single();
 
@@ -46,7 +46,7 @@ export async function authorizeAdmin(
     throw new AuthorizationError('Admin profile not found.', 'PROFILE_NOT_FOUND', 403);
   }
 
-  if (!profile.is_active) {
+  if (!profile.is_active || (profile.status && profile.status !== 'active')) {
     throw new AuthorizationError('Admin profile is inactive.', 'PROFILE_INACTIVE', 403);
   }
 

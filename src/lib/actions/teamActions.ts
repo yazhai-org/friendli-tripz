@@ -78,6 +78,9 @@ const inviteSchema = z.object({
  */
 export async function getEnterpriseTeamData(): Promise<EnterpriseTeamPayload> {
   try {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    await requirePermission('team.view');
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
 
@@ -120,30 +123,6 @@ export async function getEnterpriseTeamData(): Promise<EnterpriseTeamPayload> {
     authUsers.forEach((u) => {
       if (u.email) authEmailMap.set(u.id, u.email);
     });
-
-    // Self-healing: if a user exists in auth.users (e.g. invited user) but has no admin_profiles record, auto-provision profile!
-    for (const user of authUsers) {
-      if (user.email && !profilesData.some((p: any) => p.id === user.id)) {
-        try {
-          const invMatch = invitesData.find((i: any) => i.email.toLowerCase() === user.email?.toLowerCase());
-          const newProfile = {
-            id: user.id,
-            full_name: user.user_metadata?.full_name || invMatch?.full_name || user.email.split('@')[0],
-            role: invMatch?.role || 'admin',
-            department_id: invMatch?.department_id || null,
-            phone: user.user_metadata?.phone || invMatch?.phone || null,
-            status: 'active',
-            is_active: true,
-            created_at: user.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
-          await supabase.from('admin_profiles').upsert(newProfile);
-          profilesData.push(newProfile);
-        } catch (e) {
-          console.error('[Auto-provision Profile Error]', e);
-        }
-      }
-    }
 
     // Map departments
     const deptMap = new Map<string, string>();
@@ -258,8 +237,45 @@ export async function getInvitations(): Promise<DbInvitation[]> {
  */
 export async function acceptTeamInvitation(token: string): Promise<{ success: boolean; error?: string }> {
   try {
+    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
+    const authSupabase = await createServerSupabaseClient();
+    const {
+      data: { user },
+      error: authErr,
+    } = await authSupabase.auth.getUser();
+
+    if (authErr || !user) {
+      return { success: false, error: 'Authentication required to accept invitation.' };
+    }
+
+    if (!user.email || !user.email_confirmed_at) {
+      return { success: false, error: 'Authenticated email verification required.' };
+    }
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
+
+    // Check existing admin_profiles first: never reactivate inactive admin or overwrite active admin
+    const { data: existingProfile } = await supabase
+      .from('admin_profiles')
+      .select('id, role, is_active, status')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (existingProfile) {
+      if (
+        (!existingProfile.is_active && existingProfile.status !== 'invited') ||
+        ['inactive', 'suspended', 'deactivated'].includes(existingProfile.status || '')
+      ) {
+        return {
+          success: false,
+          error: 'Deactivated or suspended admin accounts cannot be reactivated via invitation.',
+        };
+      }
+      if (existingProfile.is_active && existingProfile.status === 'active') {
+        return { success: false, error: 'Account already has an active admin profile.' };
+      }
+    }
 
     // Query invitation by token or ID
     const { data: inv, error: fetchErr } = await supabase
@@ -272,8 +288,12 @@ export async function acceptTeamInvitation(token: string): Promise<{ success: bo
       return { success: false, error: 'Invitation link is invalid or has expired.' };
     }
 
-    if (inv.status === 'accepted') {
-      return { success: false, error: 'This invitation has already been accepted.' };
+    if (inv.email.toLowerCase().trim() !== user.email.toLowerCase().trim()) {
+      return { success: false, error: 'Invitation email does not match authenticated account.' };
+    }
+
+    if (inv.status !== 'pending') {
+      return { success: false, error: `Invitation cannot be accepted (status: ${inv.status}).` };
     }
 
     if (inv.expires_at && new Date(inv.expires_at) < new Date()) {
@@ -281,28 +301,59 @@ export async function acceptTeamInvitation(token: string): Promise<{ success: bo
       return { success: false, error: 'This invitation link has expired. Please request a new invitation.' };
     }
 
+    const allowedRoles = ['admin', 'operations', 'support'];
+    if (!allowedRoles.includes(inv.role)) {
+      return { success: false, error: 'Invalid invitation role.' };
+    }
+
     const now = new Date().toISOString();
 
-    // Mark invitation as accepted
-    await supabase
+    // Atomically mark invitation as accepted only while still pending
+    const { data: updatedInv, error: invErr } = await supabase
       .from('admin_invitations')
       .update({ status: 'accepted', accepted_at: now })
-      .eq('id', inv.id);
+      .eq('id', inv.id)
+      .eq('status', 'pending')
+      .select('id');
 
-    // Upsert into admin_profiles
-    const { error: profileErr } = await supabase.from('admin_profiles').upsert({
-      email: inv.email,
-      full_name: inv.full_name,
-      phone: inv.phone || null,
-      role: inv.role || 'operations',
-      department_id: inv.department_id || null,
-      status: 'active',
-      is_active: true,
-      updated_at: now,
-    });
+    if (invErr || !updatedInv || updatedInv.length === 0) {
+      return { success: false, error: 'This invitation has already been used or cancelled.' };
+    }
+
+    // Provision or activate invited profile using verified user.id
+    let profileErr;
+    if (existingProfile && existingProfile.status === 'invited') {
+      const { error } = await supabase
+        .from('admin_profiles')
+        .update({
+          full_name: inv.full_name,
+          phone: inv.phone || null,
+          role: inv.role,
+          department_id: inv.department_id || null,
+          status: 'active',
+          is_active: true,
+          updated_at: now,
+        })
+        .eq('id', user.id)
+        .eq('status', 'invited');
+      profileErr = error;
+    } else {
+      const { error } = await supabase.from('admin_profiles').insert({
+        id: user.id,
+        full_name: inv.full_name,
+        phone: inv.phone || null,
+        role: inv.role,
+        department_id: inv.department_id || null,
+        status: 'active',
+        is_active: true,
+        updated_at: now,
+      });
+      profileErr = error;
+    }
 
     if (profileErr) {
       console.error('[acceptTeamInvitation Profile Upsert Error]', profileErr);
+      return { success: false, error: 'Failed to provision admin profile.' };
     }
 
     // Insert Audit Log
@@ -348,13 +399,49 @@ export async function inviteTeamMember(input: {
   role: AdminRole;
 }): Promise<{ success: boolean; error?: string }> {
   try {
+    if ((input.role as string) === 'owner') {
+      return { success: false, error: 'Owner role cannot be assigned via invitation.' };
+    }
+
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    const caller = await requirePermission('team.invite', input.role);
+
     const parseResult = inviteSchema.safeParse(input);
     if (!parseResult.success) {
       return { success: false, error: parseResult.error.issues[0]?.message || 'Invalid input data' };
     }
 
+    const cleanEmail = input.email.toLowerCase().trim();
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
+
+    // Prevent reactivating inactive/suspended admins or overwriting active admins via invite
+    const { data: usersPage } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const existingAuthUser = usersPage?.users?.find(
+      (u) => u.email?.toLowerCase().trim() === cleanEmail
+    );
+    if (existingAuthUser) {
+      const { data: existingProfile } = await supabase
+        .from('admin_profiles')
+        .select('id, is_active, status')
+        .eq('id', existingAuthUser.id)
+        .maybeSingle();
+
+      if (existingProfile) {
+        if (existingProfile.is_active && existingProfile.status === 'active') {
+          return { success: false, error: 'User is already an active team member.' };
+        }
+        if (
+          (!existingProfile.is_active && existingProfile.status !== 'invited') ||
+          ['inactive', 'suspended', 'deactivated'].includes(existingProfile.status || '')
+        ) {
+          return {
+            success: false,
+            error: 'Inactive or suspended admins cannot be reactivated via invitation.',
+          };
+        }
+      }
+    }
 
     // Retrieve current authenticated admin
     const currentAdmin = await getCurrentAdminProfile();
@@ -373,48 +460,64 @@ export async function inviteTeamMember(input: {
     const redirectTo = `${baseUrl}/admin/set-password`;
 
     // 1. Dispatch official Supabase Auth Invitation Email natively
-    const { data: authData, error: authErr } = await supabase.auth.admin.inviteUserByEmail(input.email, {
+    const { data: authData, error: authErr } = await supabase.auth.admin.inviteUserByEmail(cleanEmail, {
       redirectTo,
       data: {
         full_name: input.name,
         phone: input.phone,
-        role: input.role,
         department: input.department,
       },
     });
 
-    if (authErr) {
-      console.warn('[Supabase Auth Admin Invite Warning]', authErr.message);
+    if (authErr || !authData?.user) {
+      console.warn('[Supabase Auth Admin Invite Warning]', authErr?.message);
+      return { success: false, error: 'Failed to dispatch invitation email.' };
     }
 
+    await supabase.from('admin_profiles').upsert({
+      id: authData.user.id,
+      full_name: input.name,
+      phone: input.phone,
+      role: input.role,
+      department_id: dept?.id || null,
+      is_active: false,
+      status: 'invited',
+      created_by: caller.userId,
+      updated_at: new Date().toISOString(),
+    });
+
     // Also dispatch custom branded transactional email with complete invite context
-    const inviteUrl = `${baseUrl}/admin/set-password?token=${authData?.user?.id || ''}&email=${encodeURIComponent(input.email)}`;
+    const inviteUrl = `${baseUrl}/admin/set-password?token=${authData.user.id}&email=${encodeURIComponent(cleanEmail)}`;
     await sendTeamInviteEmail({
-      toEmail: input.email,
+      toEmail: cleanEmail,
       recipientName: input.name,
       role: input.role,
       department: input.department,
       inviteUrl,
     });
 
-    const token = authData?.user?.id || crypto.randomBytes(32).toString('hex');
+    const token = authData.user.id || crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
+    // Expire any stale pending invitations for this email before creating a new pending invitation
+    await supabase
+      .from('admin_invitations')
+      .update({ status: 'expired' })
+      .eq('email', cleanEmail)
+      .eq('status', 'pending');
+
     // 2. Save invitation tracking record to admin_invitations table
-    const { error: inviteErr } = await supabase.from('admin_invitations').upsert(
-      {
-        full_name: input.name,
-        email: input.email,
-        phone: input.phone,
-        role: input.role,
-        department_id: dept?.id || null,
-        invited_by: currentAdmin?.id || null,
-        status: 'pending',
-        token,
-        expires_at: expiresAt,
-      },
-      { onConflict: 'email' }
-    );
+    const { error: inviteErr } = await supabase.from('admin_invitations').insert({
+      full_name: input.name,
+      email: cleanEmail,
+      phone: input.phone,
+      role: input.role,
+      department_id: dept?.id || null,
+      invited_by: caller.userId,
+      status: 'pending',
+      token,
+      expires_at: expiresAt,
+    });
 
     if (inviteErr) {
       console.error('[Invitation DB Error]', inviteErr);
@@ -452,14 +555,26 @@ export async function updateMemberProfile(
   data: { name: string; phone: string; department_id?: string; role: AdminRole }
 ): Promise<boolean> {
   try {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    const { canManageTargetRole, isValidRole } = await import('@/lib/rbac/roles');
+    const caller = await requirePermission('team.edit');
+
+    if (!isValidRole(data.role)) return false;
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
-    const currentAdmin = await getCurrentAdminProfile();
 
     const { data: member } = await supabase.from('admin_profiles').select('role, full_name').eq('id', memberId).single();
-    if (member?.role === 'owner' && data.role !== 'owner') {
-      console.error('[Owner Protection] Cannot downgrade Owner role directly.');
+    if (!member) return false;
+    if (!canManageTargetRole(caller.role, member.role as AdminRole)) {
       return false;
+    }
+
+    if (data.role !== member.role) {
+      if (memberId === caller.userId || data.role === 'owner' || !canManageTargetRole(caller.role, data.role)) {
+        return false;
+      }
+      await requirePermission('team.role_change', data.role);
     }
 
     await supabase
@@ -468,17 +583,17 @@ export async function updateMemberProfile(
         full_name: data.name,
         phone: data.phone,
         department_id: data.department_id || null,
-        role: data.role,
+        role: member.role === 'owner' ? 'owner' : data.role,
         updated_at: new Date().toISOString(),
       })
       .eq('id', memberId);
 
     // Audit log
     await supabase.from('admin_audit_log').insert({
-      admin_id: currentAdmin?.id || null,
+      admin_id: caller.userId,
       action: 'Profile Updated',
       target_user_id: memberId,
-      metadata: { target_name: data.name, new_role: data.role },
+      metadata: { target_name: data.name, new_role: member.role === 'owner' ? 'owner' : data.role },
     });
 
     return true;
@@ -492,23 +607,28 @@ export async function updateMemberProfile(
  */
 export async function updateMemberRole(memberId: string, newRole: AdminRole): Promise<boolean> {
   try {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    const { canManageTargetRole, isValidRole } = await import('@/lib/rbac/roles');
+    if (!isValidRole(newRole) || newRole === 'owner') return false;
+
+    const caller = await requirePermission('team.role.change', newRole);
+    if (memberId === caller.userId) return false;
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
-    const currentAdmin = await getCurrentAdminProfile();
 
     const { data: member } = await supabase.from('admin_profiles').select('role, full_name').eq('id', memberId).single();
-    if (member?.role === 'owner') {
-      console.error('[Owner Protection] Cannot change Owner role directly.');
+    if (!member || member.role === 'owner' || !canManageTargetRole(caller.role, member.role as AdminRole)) {
       return false;
     }
 
     await supabase.from('admin_profiles').update({ role: newRole, updated_at: new Date().toISOString() }).eq('id', memberId);
 
     await supabase.from('admin_audit_log').insert({
-      admin_id: currentAdmin?.id || null,
+      admin_id: caller.userId,
       action: 'Role Updated',
       target_user_id: memberId,
-      metadata: { target_name: member?.full_name || 'Member', new_role: newRole },
+      metadata: { target_name: member.full_name || 'Member', new_role: newRole },
     });
 
     return true;
@@ -522,24 +642,31 @@ export async function updateMemberRole(memberId: string, newRole: AdminRole): Pr
  */
 export async function updateMemberStatus(memberId: string, newStatus: string): Promise<boolean> {
   try {
+    const validStatuses = ['active', 'inactive', 'deactivated', 'suspended'];
+    if (!validStatuses.includes(newStatus)) return false;
+
+    const isActive = newStatus === 'active';
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    const { canManageTargetRole } = await import('@/lib/rbac/roles');
+    const caller = await requirePermission(isActive ? 'team.activate' : 'team.deactivate');
+
+    if (memberId === caller.userId && !isActive) return false;
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
-    const currentAdmin = await getCurrentAdminProfile();
 
     const { data: member } = await supabase.from('admin_profiles').select('role, full_name').eq('id', memberId).single();
-    if (member?.role === 'owner') {
-      console.error('[Owner Protection] Cannot deactivate Owner account.');
+    if (!member || member.role === 'owner' || !canManageTargetRole(caller.role, member.role as AdminRole)) {
       return false;
     }
 
-    const isActive = newStatus === 'active';
     await supabase.from('admin_profiles').update({ status: newStatus, is_active: isActive, updated_at: new Date().toISOString() }).eq('id', memberId);
 
     await supabase.from('admin_audit_log').insert({
-      admin_id: currentAdmin?.id || null,
+      admin_id: caller.userId,
       action: 'Status Updated',
       target_user_id: memberId,
-      metadata: { target_name: member?.full_name || 'Member', status: newStatus },
+      metadata: { target_name: member.full_name || 'Member', status: newStatus },
     });
 
     return true;
@@ -573,8 +700,12 @@ export async function getCurrentAdminProfile(): Promise<DbTeamMember | null> {
     } = await supabase.auth.getUser();
 
     if (user) {
-      const { data: profile } = await supabase.from('admin_profiles').select('*').eq('id', user.id).single();
-      if (profile) {
+      const { data: profile } = await supabase
+        .from('admin_profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      if (profile && profile.is_active && (!profile.status || profile.status === 'active')) {
         return {
           id: profile.id,
           name: profile.full_name || user.email || 'Admin User',
@@ -582,35 +713,19 @@ export async function getCurrentAdminProfile(): Promise<DbTeamMember | null> {
           phone: profile.phone || 'N/A',
           department: 'Management',
           department_id: profile.department_id,
-          role: (profile.role as AdminRole) || 'owner',
-          status: profile.is_active ? 'active' : 'deactivated',
-          joined_date: profile.created_at ? new Date(profile.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A',
+          role: (profile.role as AdminRole) || 'support',
+          status: 'active',
+          joined_date: profile.created_at
+            ? new Date(profile.created_at).toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : 'N/A',
           last_active: 'Just now',
           assigned_enquiries_count: 0,
         };
       }
-    }
-
-    // Fallback if session user profile is in initial setup
-    const { createServiceRoleClient } = await import('@/lib/supabase/service');
-    const serviceSupabase = createServiceRoleClient();
-
-    const { data: profiles } = await serviceSupabase.from('admin_profiles').select('*').limit(1);
-    if (profiles && profiles.length > 0) {
-      const row = profiles[0];
-      return {
-        id: row.id,
-        name: row.full_name || 'Admin User',
-        email: row.email || 'admin@friendlitripz.com',
-        phone: row.phone || 'N/A',
-        department: 'Management',
-        department_id: row.department_id,
-        role: (row.role as AdminRole) || 'owner',
-        status: (row.status as any) || 'active',
-        joined_date: row.created_at ? new Date(row.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A',
-        last_active: 'Just now',
-        assigned_enquiries_count: 0,
-      };
     }
 
     return null;
@@ -620,46 +735,117 @@ export async function getCurrentAdminProfile(): Promise<DbTeamMember | null> {
 }
 
 /**
- * Verifies or provisions an active admin_profiles record via Service Role client.
- * Fixes RLS permission blocks on client login for newly invited auth users.
+ * Verifies an authenticated admin user's profile or activates a pending valid invitation.
+ * Never activates an inactive/suspended admin or provisions without a matching pending, unexpired invitation.
  */
-export async function verifyAndProvisionAdminProfile(userId: string, email: string): Promise<{ is_active: boolean; role: string; full_name?: string } | null> {
+export async function verifyAndProvisionAdminProfile(
+  userId: string,
+  email: string
+): Promise<{ is_active: boolean; role: string; full_name?: string } | null> {
   try {
+    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
+    const authSupabase = await createServerSupabaseClient();
+    const {
+      data: { user },
+      error: authErr,
+    } = await authSupabase.auth.getUser();
+
+    const cleanEmail = (email || '').toLowerCase().trim();
+    const authEmail = (user?.email || '').toLowerCase().trim();
+
+    if (authErr || !user || user.id !== userId || !authEmail || authEmail !== cleanEmail || !user.email_confirmed_at) {
+      return null;
+    }
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
 
-    let { data: profile } = await supabase
+    const { data: existingProfile } = await supabase
       .from('admin_profiles')
-      .select('is_active, role, full_name')
-      .eq('id', userId)
+      .select('is_active, status, role, full_name')
+      .eq('id', user.id)
       .maybeSingle();
 
-    if (!profile || !profile.is_active) {
-      const { data: inv } = await supabase
-        .from('admin_invitations')
-        .select('*')
-        .eq('email', email.toLowerCase().trim())
-        .maybeSingle();
+    if (existingProfile) {
+      if (existingProfile.is_active && (!existingProfile.status || existingProfile.status === 'active')) {
+        return {
+          is_active: existingProfile.is_active,
+          role: existingProfile.role,
+          full_name: existingProfile.full_name,
+        };
+      }
 
-      const { data: newProf } = await supabase
+      if (
+        (!existingProfile.is_active && existingProfile.status !== 'invited') ||
+        ['inactive', 'suspended', 'deactivated'].includes(existingProfile.status || '')
+      ) {
+        return null;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: inv } = await supabase
+      .from('admin_invitations')
+      .select('id, role, department_id, phone, full_name')
+      .eq('email', authEmail)
+      .eq('status', 'pending')
+      .gt('expires_at', nowIso)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!inv || !['admin', 'operations', 'support'].includes(inv.role)) {
+      return null;
+    }
+
+    const { data: acceptedRows } = await supabase
+      .from('admin_invitations')
+      .update({ status: 'accepted', accepted_at: nowIso })
+      .eq('id', inv.id)
+      .eq('status', 'pending')
+      .select('id');
+
+    if (!acceptedRows || acceptedRows.length === 0) {
+      return null;
+    }
+
+    let provisioned: { is_active: boolean; role: string; full_name?: string } | null = null;
+    if (existingProfile && existingProfile.status === 'invited') {
+      const { data } = await supabase
         .from('admin_profiles')
-        .upsert({
-          id: userId,
-          full_name: inv?.full_name || email.split('@')[0],
-          role: inv?.role || 'admin',
-          department_id: inv?.department_id || null,
-          phone: inv?.phone || null,
+        .update({
+          full_name: inv.full_name || authEmail.split('@')[0],
+          role: inv.role,
+          department_id: inv.department_id || null,
+          phone: inv.phone || null,
           status: 'active',
           is_active: true,
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
+        })
+        .eq('id', user.id)
+        .eq('status', 'invited')
+        .select('is_active, role, full_name')
+        .single();
+      provisioned = data;
+    } else {
+      const { data } = await supabase
+        .from('admin_profiles')
+        .insert({
+          id: user.id,
+          full_name: inv.full_name || authEmail.split('@')[0],
+          role: inv.role,
+          department_id: inv.department_id || null,
+          phone: inv.phone || null,
+          status: 'active',
+          is_active: true,
+          updated_at: nowIso,
         })
         .select('is_active, role, full_name')
         .single();
-
-      profile = newProf;
+      provisioned = data;
     }
 
-    return profile || null;
+    return provisioned || null;
   } catch (err) {
     console.error('[verifyAndProvisionAdminProfile Error]', err);
     return null;
@@ -667,13 +853,20 @@ export async function verifyAndProvisionAdminProfile(userId: string, email: stri
 }
 
 /**
- * Marks all notifications as read in Supabase database.
+ * Marks caller's unread notifications as read in Supabase database.
  */
 export async function markAllNotificationsAsRead(): Promise<boolean> {
   try {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    const caller = await requirePermission();
+
     const { createServiceRoleClient } = await import('@/lib/supabase/service');
     const supabase = createServiceRoleClient();
-    await supabase.from('admin_notifications').update({ is_read: true }).eq('is_read', false);
+    await supabase
+      .from('admin_notifications')
+      .update({ is_read: true })
+      .or(`recipient_id.eq.${caller.userId},recipient_id.is.null`)
+      .eq('is_read', false);
     return true;
   } catch {
     return false;

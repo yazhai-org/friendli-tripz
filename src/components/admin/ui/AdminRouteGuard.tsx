@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
-import { AdminRole, ROLES } from '@/lib/rbac/roles';
+import { ShieldAlert, Home } from 'lucide-react';
+import { ROLES } from '@/lib/rbac/roles';
 import { hasModuleAccess } from '@/lib/rbac/permissions';
-import { ROUTES } from '@/lib/routes';
+import { useCurrentAdminProfile } from '@/lib/hooks/useCurrentAdminProfile';
 
 interface AdminRouteGuardProps {
   children: React.ReactNode;
@@ -17,20 +17,11 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, modu
   const pathname = usePathname();
   const targetPath = modulePath || pathname;
 
-  const [activeRole, setActiveRole] = useState<AdminRole>('owner');
-  const [mounted, setMounted] = useState(false);
+  const { profile, role, loading } = useCurrentAdminProfile();
 
-  useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem('ft_admin_role');
-    if (saved && (saved === 'owner' || saved === 'admin' || saved === 'operations' || saved === 'support')) {
-      setActiveRole(saved as AdminRole);
-    }
-  }, [pathname]);
+  if (loading) return null;
 
-  if (!mounted) return null;
-
-  const isAllowed = hasModuleAccess(activeRole, targetPath);
+  const isAllowed = Boolean(profile) && hasModuleAccess(role, targetPath);
 
   if (!isAllowed) {
     return (
@@ -46,7 +37,7 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, modu
             </span>
             <h2 className="text-2xl font-extrabold text-white">Insufficient Permissions</h2>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-              Your active role <strong className="text-white">"{ROLES[activeRole].label}"</strong> does not have permission to access module <code className="text-brand-orange font-mono">{targetPath}</code>.
+              Your active role <strong className="text-white">&quot;{profile ? ROLES[role]?.label || role : 'Unauthorized'}&quot;</strong> does not have permission to access module <code className="text-brand-orange font-mono">{targetPath}</code>.
             </p>
           </div>
 

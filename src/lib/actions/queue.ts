@@ -4,6 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { ScheduledCronJobItem, DeadLetterQueueItem } from '@/lib/types/queue';
 
 export async function getScheduledCronJobs(): Promise<ScheduledCronJobItem[]> {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('sysadmin.view');
+
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -11,25 +14,8 @@ export async function getScheduledCronJobs(): Promise<ScheduledCronJobItem[]> {
     .select('*')
     .order('job_name', { ascending: true });
 
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: 'job-1',
-        jobName: 'inventory_hold_purge',
-        cronExpression: '*/5 * * * *',
-        lastExecutedAt: new Date().toISOString(),
-        nextRunAt: new Date(Date.now() + 300000).toISOString(),
-        isActive: true,
-      },
-      {
-        id: 'job-2',
-        jobName: 'payment_reminder_dispatcher',
-        cronExpression: '0 9 * * *',
-        lastExecutedAt: new Date().toISOString(),
-        nextRunAt: new Date(Date.now() + 86400000).toISOString(),
-        isActive: true,
-      }
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data.map((j: any) => ({
@@ -43,6 +29,9 @@ export async function getScheduledCronJobs(): Promise<ScheduledCronJobItem[]> {
 }
 
 export async function getDeadLetterQueue(): Promise<DeadLetterQueueItem[]> {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('sysadmin.view');
+
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -51,17 +40,8 @@ export async function getDeadLetterQueue(): Promise<DeadLetterQueueItem[]> {
     .order('created_at', { ascending: false })
     .limit(20);
 
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: 'dlq-1',
-        jobType: 'WHATSAPP_VOUCHER_DISPATCH',
-        errorStacktrace: 'TimeoutError: WhatsApp Business API gateway 504 Gateway Timeout',
-        retryCount: 3,
-        payloadJson: { voucherId: 'vch-101', recipientPhone: '+919876543210' },
-        createdAt: new Date().toISOString(),
-      }
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data.map((d: any) => ({

@@ -68,10 +68,10 @@ export const ExperienceCard: React.FC<ExperienceCardProps> = ({ experience }) =>
         </div>
 
         <Link
-          href={`${ROUTES.PACKAGES}?experience=${encodeURIComponent(experience.slug)}`}
+          href={`${ROUTES.ENQUIRE}?destination=${encodeURIComponent(experience.slug)}`}
           className="bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-button"
         >
-          <span>View Package</span>
+          <span>Request Assistance</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

@@ -4,6 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { CopilotQueryResponse } from '@/lib/types/copilot';
 
 export async function processOperationsCopilotQuery(queryText: string): Promise<CopilotQueryResponse> {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('operations.view');
+
   const q = queryText.toLowerCase();
 
   if (q.includes('risk') || q.includes('departures')) {

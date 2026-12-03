@@ -6,6 +6,12 @@ import { Send, MapPin, Calendar, DollarSign, Users, User, Phone, Mail, Compass }
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { submitTripEnquiry } from '@/lib/actions/enquiryActions';
+import {
+  LegalConsentBlock,
+  INITIAL_LEGAL_CONSENT_STATE,
+  type LegalConsentState,
+} from '@/components/public/LegalConsentBlock';
+import { recordLegalConsentAndAcceptance } from '@/lib/actions/legal';
 
 const SUPPORTED_DESTINATIONS = ['Kodaikanal', 'Ooty', 'Valparai', 'Other / Custom'];
 
@@ -27,6 +33,8 @@ export default function TripEnquiryPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [consent, setConsent] = useState<LegalConsentState>(INITIAL_LEGAL_CONSENT_STATE);
+  const [consentError, setConsentError] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams) {
@@ -53,15 +61,35 @@ export default function TripEnquiryPage() {
     }
   }, [searchParams]);
 
+  const rawService = searchParams?.get('service') || 'general';
+  const serviceType = (['bus', 'train', 'hotel', 'bulk', 'wedding', 'b2b', 'general'].includes(rawService)
+    ? rawService
+    : 'general') as 'bus' | 'train' | 'hotel' | 'bulk' | 'wedding' | 'b2b' | 'general';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setConsentError(null);
     if (!name || !phone) {
       setErrorMsg('Please enter your Name and Phone Number.');
+      return;
+    }
+    if (!consent.mandatoryAccepted) {
+      setConsentError('You must read and agree to the FriendliTripz Terms & Conditions and Privacy Policy.');
       return;
     }
 
     setSubmitting(true);
     setErrorMsg('');
+
+    const consentRes = await recordLegalConsentAndAcceptance({
+      ...consent,
+      serviceType,
+    });
+    if (!consentRes.success) {
+      setSubmitting(false);
+      setConsentError(consentRes.error || 'Mandatory legal acceptance is required.');
+      return;
+    }
 
     const finalDestination = destination === 'Other / Custom' ? (customDestination.trim() || 'Other / Custom') : destination;
 
@@ -270,6 +298,13 @@ export default function TripEnquiryPage() {
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-white focus:outline-none focus:border-brand-orange"
               />
             </div>
+
+            <LegalConsentBlock
+              value={consent}
+              onChange={setConsent}
+              serviceType={serviceType}
+              error={consentError}
+            />
 
             <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
               <span className="text-xs text-slate-500">

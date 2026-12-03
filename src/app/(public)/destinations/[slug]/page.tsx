@@ -192,20 +192,20 @@ export default async function DestinationDetailsPage({ params }: PageProps) {
 
               <div className="pt-4 border-t border-slate-800 space-y-3">
                 <Button
-                  href={`${ROUTES.PACKAGES}?destination=${destination.slug}`}
+                  href={`${ROUTES.BUS}?destination=${encodeURIComponent(destination.name)}`}
                   variant="primary"
                   size="lg"
                   className="w-full justify-center shadow-button"
                   icon={<ArrowRight className="w-4 h-4" />}
                 >
-                  View Packages ({packages.length})
+                  Book Bus, Train or Hotel
                 </Button>
 
                 <Link
-                  href={`${ROUTES.EXPERIENCES}?destination=${destination.slug}`}
+                  href={`${ROUTES.HOTELS}?destination=${encodeURIComponent(destination.name)}`}
                   className="w-full py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 hover:text-white font-extrabold text-xs text-center block transition-colors"
                 >
-                  See Experiences ({experiences.length})
+                  Explore Verified Stays
                 </Link>
 
                 <Button
@@ -215,7 +215,7 @@ export default async function DestinationDetailsPage({ params }: PageProps) {
                   className="w-full justify-center border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800"
                   icon={<MessageSquare className="w-4 h-4 text-brand-orange" />}
                 >
-                  Enquire Directly
+                  Personalised Travel Assistance
                 </Button>
               </div>
             </div>

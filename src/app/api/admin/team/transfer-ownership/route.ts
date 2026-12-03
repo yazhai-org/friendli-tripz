@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     // 2. Fetch target admin profile
     const { data: targetProfile, error: targetError } = await serviceClient
       .from('admin_profiles')
-      .select('id, full_name, role, is_active')
+      .select('id, full_name, role, is_active, status')
       .eq('id', targetAdminId)
       .single();
 
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!targetProfile.is_active) {
+    if (!targetProfile.is_active || (targetProfile.status && targetProfile.status !== 'active')) {
       return NextResponse.json(
         { success: false, error: 'Target user must be an active admin account.' },
         { status: 400 }

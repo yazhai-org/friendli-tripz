@@ -4,26 +4,27 @@ import { createClient } from '@/lib/supabase/server';
 import { MarketingCampaignItem } from '@/lib/types/marketing';
 
 export async function getMarketingCampaigns(): Promise<MarketingCampaignItem[]> {
-  return [
-    {
-      id: 'camp-1',
-      campaignName: 'Diwali Special Kodai Hilltop Early Bird Broadcast',
-      channel: 'WhatsApp',
-      targetSegment: 'High Value Repeat Travellers',
-      sentCount: 1450,
-      conversionCount: 182,
-      status: 'completed',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'camp-2',
-      campaignName: 'Weekend Escapes Ooty Toy Train Discount Alert',
-      channel: 'Email',
-      targetSegment: 'All Registered Leads',
-      sentCount: 3200,
-      conversionCount: 94,
-      status: 'sent',
-      createdAt: new Date().toISOString(),
-    }
-  ];
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('marketing.manage');
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('marketing_campaigns')
+    .select('id, campaign_name, channel, target_segment, sent_count, conversion_count, status, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data.map((c: any) => ({
+    id: c.id,
+    campaignName: c.campaign_name,
+    channel: c.channel,
+    targetSegment: c.target_segment,
+    sentCount: Number(c.sent_count || 0),
+    conversionCount: Number(c.conversion_count || 0),
+    status: c.status,
+    createdAt: c.created_at,
+  }));
 }

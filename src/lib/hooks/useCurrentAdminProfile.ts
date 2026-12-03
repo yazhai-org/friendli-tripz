@@ -6,7 +6,7 @@ import { AdminRole } from '@/lib/rbac/roles';
 
 export function useCurrentAdminProfile() {
   const [profile, setProfile] = useState<DbTeamMember | null>(null);
-  const [role, setRole] = useState<AdminRole>('owner');
+  const [role, setRole] = useState<AdminRole>('support');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -16,9 +16,6 @@ export function useCurrentAdminProfile() {
         if (res) {
           setProfile(res);
           setRole(res.role);
-        } else {
-          // Default to owner if database profile initial seed
-          setRole('owner');
         }
         setLoading(false);
       }

@@ -34,21 +34,47 @@ async function checkPermission(requiredPermission: string) {
   return { supabase, user };
 }
 
-// 1. Fetch Payment Schedules for a Booking
+// 1. Fetch Payment Schedules for a Booking (Admin or Booking Owner)
 export async function getPaymentSchedules(bookingId: string) {
   const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error('Unauthorized: Authentication required');
+  }
+
+  const { data: booking } = await supabase
+    .from('bookings')
+    .select('id, created_by')
+    .eq('id', bookingId)
+    .maybeSingle();
+
+  if (!booking) {
+    throw new Error('Booking not found');
+  }
+
+  if (booking.created_by !== user.id) {
+    const { requirePermission } = await import('@/lib/rbac/authorize');
+    await requirePermission('finance.view');
+  }
+
   const { data, error } = await supabase
     .from('payment_schedules')
     .select('*')
     .eq('booking_id', bookingId)
     .order('due_date');
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error('Failed to fetch payment schedules');
   return data || [];
 }
 
-// 2. Fetch Double-Entry Financial Ledger Entries (Audit Trail)
+// 2. Fetch Double-Entry Financial Ledger Entries (Audit Trail — Admin Finance Only)
 export async function getFinancialLedgerEntries(bookingId?: string) {
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('finance.view');
+
   const supabase = await createServerSupabaseClient();
   let query = supabase.from('financial_ledger_entries').select('*').order('created_at', { ascending: false });
 
@@ -57,13 +83,15 @@ export async function getFinancialLedgerEntries(bookingId?: string) {
   }
 
   const { data, error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) throw new Error('Failed to fetch financial ledger entries');
   return data || [];
 }
 
 // 3. Record Successful Gateway Payment Transaction & Post Double-Entry Ledger Entry
 export async function recordPaymentTransaction(rawValues: RecordTransactionFormValues) {
-  const { supabase, user } = await checkPermission('destination.update');
+  const { requirePermission } = await import('@/lib/rbac/authorize');
+  await requirePermission('finance.manage');
+  const supabase = await createServerSupabaseClient();
 
   const validated = recordTransactionSchema.parse(rawValues);
 

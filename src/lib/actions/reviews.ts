@@ -7,10 +7,14 @@ export async function submitTripReview(payload: ReviewSubmissionPayload): Promis
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
+  if (!user) {
+    return { success: false, message: 'Please sign in to submit a trip review.' };
+  }
+
   const { error } = await supabase.from('trip_reviews').insert({
     package_family_id: payload.packageFamilyId,
     booking_id: payload.bookingId || null,
-    user_id: user?.id || null,
+    user_id: user.id,
     reviewer_name: payload.reviewerName,
     rating: payload.rating,
     title: payload.title,
@@ -19,7 +23,7 @@ export async function submitTripReview(payload: ReviewSubmissionPayload): Promis
     hotel_rating: payload.hotelRating || payload.rating,
     activity_rating: payload.activityRating || payload.rating,
     guide_rating: payload.guideRating || payload.rating,
-    is_approved: true,
+    is_approved: false,
   });
 
   if (error) {
@@ -27,7 +31,7 @@ export async function submitTripReview(payload: ReviewSubmissionPayload): Promis
     return { success: false, message: 'Failed to submit review' };
   }
 
-  return { success: true, message: 'Thank you! Your review has been published.' };
+  return { success: true, message: 'Thank you! Your review has been submitted for moderation.' };
 }
 
 export async function getReviewsForPackage(packageFamilyId: string): Promise<TripReviewItem[]> {

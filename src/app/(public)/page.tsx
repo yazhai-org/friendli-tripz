@@ -1,318 +1,289 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
-  Sparkles,
-  Compass,
-  ArrowRight,
-  ShieldCheck,
-  ChevronRight,
-  Zap,
+  Bus,
+  TrainFront,
+  Building2,
   Users,
-  MessageSquare,
-  Clock
+  Briefcase,
+  HeadphonesIcon,
+  ShieldCheck,
+  ArrowRight,
+  CheckCircle2,
+  Bell,
+  Accessibility,
+  MessageSquareHeart,
+  FileCheck2,
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
-import { Button } from '@/components/ui/Button';
+import { HomeBookingSearch } from '@/components/public/HomeBookingSearch';
 import { ROUTES } from '@/lib/routes';
-import { DestinationService } from '@/lib/services/destinationService';
-import { ExperienceService } from '@/lib/services/experienceService';
-import { PackageService } from '@/lib/services/packageService';
-import { resolveDestinationImage } from '@/lib/utils/imageResolver';
-import { IMAGE_REGISTRY } from '@/lib/constants/imageRegistry';
-import { DestinationCard } from '@/components/public/DestinationCard';
-import { ExperienceCard } from '@/components/public/ExperienceCard';
-import { PackageCard } from '@/components/public/PackageCard';
 
 export const metadata = {
-  title: 'Friendli Tripz | Destination-First Travel Platform',
-  description: 'Explore Kodaikanal, Ooty, and Valparai with verified stays, experiences, and packages.',
+  title: 'Friendli Tripz | Travel with Confidence — Bus, Train & Hotel Booking',
+  description:
+    'Trusted Bus Booking, Train Booking, Hotel Booking, Bulk & Wedding Travel, B2B Partner Services, and Personalised Travel Assistance.',
 };
 
-const HOMEPAGE_TESTIMONIALS = [
+const PRIMARY_SERVICES = [
   {
-    id: 'test-1',
-    author_name: 'Ananya & Squad',
-    location: 'Bengaluru',
-    avatar_url: IMAGE_REGISTRY.kodaikanal.hero,
-    rating: 5,
-    quote: 'The cliffside trek in Kodai was the absolute highlight of our year! No generic hotel packages, just raw vibes, bonfire acoustic tunes, and flawless coordination.',
-    trip_type: 'Weekend Squad Getaway',
-    destination: 'Kodaikanal',
+    title: 'Bus Booking',
+    href: ROUTES.BUS,
+    icon: Bus,
+    subtitle: 'Verified intercity coaches & boarding care',
+    description:
+      'Clear boarding points, verified operator contacts, luggage guidance, and transparent live or enquiry-confirmed seat booking.',
+    points: ['Verified bus operators', 'Senior & family seat preferences', 'Boarding reminders'],
   },
   {
-    id: 'test-2',
-    author_name: 'Karthik Raja',
-    location: 'Chennai',
-    avatar_url: IMAGE_REGISTRY.ooty.hero,
-    rating: 5,
-    quote: 'Being able to track our trip status in real-time with our Reference ID made us feel super confident. Our driver and guide were top tier.',
-    trip_type: 'Family Nature Retreat',
-    destination: 'Ooty',
-  }
-];
-
-const HOMEPAGE_BLOGS = [
-  {
-    id: 'blog-1',
-    title: '7 Hidden Offbeat Spots in Kodaikanal You Won’t Find on Google Maps',
-    slug: 'hidden-spots-kodaikanal',
-    category: 'Hidden Gems',
-    excerpt: 'Escape the tourist crowds and discover secret pine glades, tranquil sheep farms, and cliffside cafes in Kodai.',
-    cover_image: IMAGE_REGISTRY.kodaikanal.cover,
-    read_time_minutes: 5,
+    title: 'Train Booking',
+    href: ROUTES.TRAIN,
+    icon: TrainFront,
+    subtitle: 'Personalised rail booking & PNR checklist',
+    description:
+      'Guided rail booking support, coach and berth coordination, and verified-only delay or platform updates when official data is available.',
+    points: ['Coach & berth assistance', 'Structured PNR checklist', 'Verified delay alerts'],
   },
   {
-    id: 'blog-2',
-    title: 'Why Ooty Toy Train is a Must-Do Heritage Journey',
-    slug: 'ooty-toy-train-guide',
-    category: 'Heritage',
-    excerpt: 'Everything you need to know about booking and riding the UNESCO Nilgiri Mountain Railway.',
-    cover_image: IMAGE_REGISTRY.ooty.cover,
-    read_time_minutes: 4,
-  }
+    title: 'Hotel Booking',
+    href: ROUTES.HOTELS,
+    icon: Building2,
+    subtitle: 'Clean, family-safe & accessible stays',
+    description:
+      'Verified hotels matched to your budget, travel dates, accessibility requirements, and family needs without inflated ratings.',
+    points: ['Transparent availability', 'Accessibility checks', 'Confirmed check-in details'],
+  },
 ];
 
-export default async function HomePage() {
-  // Fetch live database records via Service Layer
-  const destinations = await DestinationService.getExploreDestinations();
-  const experiences = await ExperienceService.getExperiences();
-  const packages = await PackageService.getPackages();
+const TRUST_PILLARS = [
+  {
+    icon: ShieldCheck,
+    title: 'Supplier Verification',
+    desc: 'Every B2B bus operator, hotel, and coordinator undergoes manual verification before services can be published.',
+  },
+  {
+    icon: FileCheck2,
+    title: 'Transparent Information',
+    desc: 'We clearly separate live availability from enquiry-based verification and never fabricate prices, seats, or alerts.',
+  },
+  {
+    icon: Accessibility,
+    title: 'Personalised Assistance',
+    desc: 'Dedicated priority coordination for senior citizens, pregnant women, mothers with infants, and mobility needs.',
+  },
+  {
+    icon: MessageSquareHeart,
+    title: 'Customer Feedback',
+    desc: 'Post-journey feedback tracks supplier quality, information accuracy, and resolution of every customer concern.',
+  },
+];
 
+export default function HomePage() {
   return (
-    <div className="bg-slate-950 text-slate-100 min-h-screen selection:bg-brand-orange selection:text-white">
-      {/* ------------------------------------------------------------- */}
-      {/* 1. HERO SECTION */}
-      {/* ------------------------------------------------------------- */}
-      <section className="relative pt-32 pb-24 md:pt-40 md:pb-36 overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-brand-navy/60 via-slate-950/80 to-slate-950 pointer-events-none" />
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-brand-orange/15 blur-[140px] rounded-full pointer-events-none" />
-
-        <Container className="relative z-10 text-center max-w-4xl mx-auto px-4">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-brand-orange/30 text-brand-orange text-xs font-semibold uppercase tracking-wider mb-6 shadow-glow">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Destination-First Travel Platform</span>
+    <div className="bg-white text-[#172B4D]">
+      {/* A. HERO SECTION + B. BOOKING SEARCH */}
+      <section className="bg-[#F5F7FA] border-b border-[#E5E7EB] py-12 md:py-16">
+        <Container className="space-y-8">
+          <div className="max-w-3xl space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+              Friendli Tripz • Customer-First Travel Platform
+            </p>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#172B4D] tracking-tight">
+              Travel with confidence.
+            </h1>
+            <p className="text-base text-[#64748B] leading-relaxed">
+              We never treat a customer as a booking number — we treat every booking as a responsibility. Book bus, train, hotel, and group travel with clear information and dependable care.
+            </p>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white mb-6 leading-tight">
-            Explore Kodaikanal, Ooty <br className="hidden sm:block" />
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-orange via-orange-400 to-amber-300">& Valparai.</span>
-          </h1>
-
-          <p className="text-xl sm:text-2xl font-medium text-slate-300 mb-10 max-w-2xl mx-auto">
-            Stop Scrolling. Start Living.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button
-              href={ROUTES.DISCOVER}
-              variant="primary"
-              size="lg"
-              icon={<Compass className="w-5 h-5" />}
-              className="w-full sm:w-auto shadow-button hover:shadow-button-hover"
-            >
-              Explore Destinations
-            </Button>
-            <Button
-              href={ROUTES.PACKAGES}
-              variant="outline"
-              size="lg"
-              icon={<ArrowRight className="w-5 h-5 text-brand-orange" />}
-              className="w-full sm:w-auto border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800"
-            >
-              Browse Packages
-            </Button>
-          </div>
+          <HomeBookingSearch />
         </Container>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* 2. FEATURED DESTINATIONS (3) */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 border-b border-slate-900">
+      {/* C. PRIMARY SERVICES: BUS, TRAIN, HOTEL */}
+      <section className="py-14 md:py-16 bg-white">
         <Container>
-          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12">
-            <div>
-              <span className="text-brand-orange text-xs font-bold uppercase tracking-widest">Our Supported Destinations</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Featured Destinations</h2>
-            </div>
-            <Link
-              href={ROUTES.DISCOVER}
-              className="text-sm font-semibold text-brand-orange hover:underline flex items-center gap-1 mt-4 md:mt-0"
-            >
-              View all destinations <ChevronRight className="w-4 h-4" />
-            </Link>
+          <div className="max-w-2xl mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#172B4D]">
+              Core Booking Services
+            </h2>
+            <p className="text-sm text-[#64748B] mt-1.5">
+              Focused on three essential travel services backed by personal human coordination.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {destinations.map((dest) => (
-              <DestinationCard key={dest.id} destination={dest} experienceCount={4} />
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ------------------------------------------------------------- */}
-      {/* 3. FEATURED EXPERIENCES */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 border-b border-slate-900 bg-slate-900/20">
-        <Container>
-          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12">
-            <div>
-              <span className="text-brand-orange text-xs font-bold uppercase tracking-widest">Things To Do</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Featured Experiences</h2>
-            </div>
-            <Link href={ROUTES.EXPERIENCES} className="text-sm font-semibold text-brand-orange hover:underline flex items-center gap-1 mt-4 md:mt-0">
-              Browse all experiences <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {experiences.map((exp) => (
-              <ExperienceCard key={exp.id} experience={exp} />
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ------------------------------------------------------------- */}
-      {/* 4. FEATURED PACKAGES */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 border-b border-slate-900">
-        <Container>
-          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12">
-            <div>
-              <span className="text-brand-orange text-xs font-bold uppercase tracking-widest">Ready Trips</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Featured Packages</h2>
-            </div>
-            <Link href={ROUTES.PACKAGES} className="text-sm font-semibold text-brand-orange hover:underline flex items-center gap-1 mt-4 md:mt-0">
-              View all packages <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {packages.map((pkg) => (
-              <PackageCard key={pkg.id} packageData={pkg} />
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ------------------------------------------------------------- */}
-      {/* 5. WHY FRIENDLI TRIPZ */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 border-b border-slate-900 bg-slate-900/40">
-        <Container>
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <span className="text-brand-orange text-xs font-bold uppercase tracking-widest">Built Different</span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Why Friendli Tripz</h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-            {[
-              { title: 'Simple Process', desc: 'No complex log ins, no upfront forced bookings. Pure discovery.', icon: Zap },
-              { title: 'Trusted Planning', desc: 'Curated by local trip captains in Kodai, Ooty & Valparai.', icon: ShieldCheck },
-              { title: 'Personalized Plans', desc: 'Custom tailored itineraries built around your exact squad vibe.', icon: Sparkles },
-              { title: 'Real Humans', desc: 'Dedicated trip manager assigned to coordinate your driver & stay.', icon: Users },
-              { title: 'Realtime Tracking', desc: 'Track your enquiry and trip status live with a single Reference ID.', icon: Compass },
-            ].map((item, idx) => (
-              <div key={idx} className="bg-slate-900/80 border border-slate-800 p-6 rounded-2xl text-center">
-                <div className="w-12 h-12 rounded-xl bg-brand-orange/10 border border-brand-orange/30 text-brand-orange flex items-center justify-center mx-auto mb-4">
-                  <item.icon className="w-6 h-6" />
-                </div>
-                <h3 className="text-base font-bold text-white mb-2">{item.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ------------------------------------------------------------- */}
-      {/* 6. TESTIMONIALS */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 border-b border-slate-900">
-        <Container>
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <span className="text-brand-orange text-xs font-bold uppercase tracking-widest">Community Feedback</span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Traveler Testimonials</h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {HOMEPAGE_TESTIMONIALS.map((t) => (
-              <div key={t.id} className="bg-slate-900 border border-slate-800 p-6 rounded-3xl flex flex-col justify-between">
-                <p className="text-sm text-slate-300 italic mb-6">"{t.quote}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0 border border-slate-700 bg-slate-950">
-                    <Image src={resolveDestinationImage(t.avatar_url, t.destination.toLowerCase())} alt={t.author_name} fill className="object-cover" />
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {PRIMARY_SERVICES.map((svc) => {
+              const Icon = svc.icon;
+              return (
+                <div
+                  key={svc.title}
+                  className="bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between hover:border-[#2563EB]/40 transition-colors"
+                >
                   <div>
-                    <h4 className="text-sm font-bold text-white">{t.author_name}</h4>
-                    <span className="text-xs text-slate-400">{t.trip_type} • {t.destination}</span>
+                    <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mb-4">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-bold text-[#172B4D]">{svc.title}</h3>
+                    <p className="text-xs font-medium text-[#64748B] mt-0.5 mb-3">{svc.subtitle}</p>
+                    <p className="text-sm text-[#64748B] leading-relaxed mb-4">{svc.description}</p>
+
+                    <ul className="space-y-2 mb-6">
+                      {svc.points.map((pt) => (
+                        <li key={pt} className="flex items-center gap-2 text-xs text-[#172B4D]">
+                          <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
+
+                  <Link
+                    href={svc.href}
+                    className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-lg border border-[#E5E7EB] bg-[#F5F7FA] hover:bg-[#2563EB] hover:text-white hover:border-[#2563EB] text-[#172B4D] text-sm font-semibold transition-colors"
+                  >
+                    <span>Explore {svc.title}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Container>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* 7. BLOGS */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 bg-slate-900/30 border-b border-slate-900">
+      {/* D. BULK & WEDDING TRAVEL + E. B2B PARTNERS */}
+      <section className="py-14 md:py-16 bg-[#F5F7FA] border-y border-[#E5E7EB]">
         <Container>
-          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12">
-            <div>
-              <span className="text-brand-orange text-xs font-bold uppercase tracking-widest">Insider Guides</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-1">Travel Blogs & Stories</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Bulk & Wedding Travel */}
+            <div className="bg-white border border-[#E5E7EB] rounded-2xl p-7 flex flex-col justify-between space-y-6">
+              <div className="space-y-2.5">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                  <Users className="w-4 h-4" />
+                  <span>Bulk &amp; Wedding Travel</span>
+                </div>
+                <h2 className="text-xl font-bold text-[#172B4D]">
+                  Coordinated Travel for Weddings, Colleges &amp; Corporate Groups
+                </h2>
+                <p className="text-sm text-[#64748B] leading-relaxed">
+                  Submit one combined enquiry for buses, train requirements, and hotel room blocks for marriage functions, family events, schools, colleges, and institutions.
+                </p>
+              </div>
+              <div>
+                <Link
+                  href={ROUTES.BULK_TRAVEL}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors"
+                >
+                  <span>Submit Bulk Enquiry</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
             </div>
-            <Link href={ROUTES.BLOGS} className="text-sm font-semibold text-brand-orange hover:underline flex items-center gap-1 mt-4 md:mt-0">
-              View all blogs <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {HOMEPAGE_BLOGS.map((b) => (
-              <Link key={b.id} href={`/blogs/${b.slug}`} className="group bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden p-5 flex flex-col sm:flex-row gap-5 hover:border-slate-700 transition-all">
-                <div className="relative w-full sm:w-48 h-40 rounded-2xl overflow-hidden shrink-0 bg-slate-950">
-                  <Image src={resolveDestinationImage(b.cover_image, 'kodaikanal')} alt={b.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
+            {/* B2B Partnerships */}
+            <div className="bg-white border border-[#E5E7EB] rounded-2xl p-7 flex flex-col justify-between space-y-6">
+              <div className="space-y-2.5">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                  <Briefcase className="w-4 h-4" />
+                  <span>B2B Partners</span>
                 </div>
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-brand-orange">{b.category}</span>
-                    <h3 className="text-base font-bold text-white group-hover:text-brand-orange transition-colors mt-1 line-clamp-2">
-                      {b.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-2 line-clamp-2">{b.excerpt}</p>
-                  </div>
-                  <span className="text-[11px] text-slate-500 mt-4 flex items-center gap-1"><Clock className="w-3 h-3 text-brand-orange" /> {b.read_time_minutes} min read</span>
-                </div>
+                <h2 className="text-xl font-bold text-[#172B4D]">
+                  Supplier &amp; Business Partnership Platform
+                </h2>
+                <p className="text-sm text-[#64748B] leading-relaxed">
+                  For bus operators, hotels, travel agents, corporate travel coordinators, and event organisers. All suppliers complete verification before publishing services.
+                </p>
+              </div>
+              <div>
+                <Link
+                  href={ROUTES.B2B_PARTNERS}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-[#F5F7FA] text-[#2563EB] border border-[#E5E7EB] text-sm font-semibold transition-colors"
+                >
+                  <span>Register as B2B Partner</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* F. CUSTOMER CARE */}
+      <section className="py-14 md:py-16 bg-white">
+        <Container>
+          <div className="bg-[#F5F7FA] border border-[#E5E7EB] rounded-2xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="max-w-2xl space-y-3">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                <HeadphonesIcon className="w-4 h-4" />
+                <span>Personalised Customer Care</span>
+              </div>
+              <h2 className="text-2xl font-bold text-[#172B4D]">
+                Dedicated Assistance Before, During &amp; After Your Journey
+              </h2>
+              <p className="text-sm text-[#64748B] leading-relaxed">
+                Access Bus/Train/Hotel checklists, downloadable branded PDF travel documents, opt-in journey notifications, and priority assistance for senior citizens, pregnant mothers, and travellers with mobility needs.
+              </p>
+              <div className="flex flex-wrap gap-4 pt-1 text-xs font-medium text-[#172B4D]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5 text-[#2563EB]" /> Opt-in Journey Notifications
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Accessibility className="w-3.5 h-3.5 text-[#2563EB]" /> Priority Assistance
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <FileCheck2 className="w-3.5 h-3.5 text-[#2563EB]" /> Travel Checklist &amp; PDF
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+              <Link
+                href={ROUTES.TRAVEL_ASSISTANCE}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors"
+              >
+                <span>Open Travel Assistance</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
-            ))}
+              <Link
+                href={ROUTES.TRAVEL_GUIDES}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-[#F5F7FA] text-[#2563EB] border border-[#E5E7EB] text-sm font-semibold transition-colors"
+              >
+                <span>Travel Guides (EN / TA)</span>
+              </Link>
+            </div>
           </div>
         </Container>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* 8. CTA SECTION */}
-      {/* ------------------------------------------------------------- */}
-      <section className="py-24 relative overflow-hidden bg-gradient-to-t from-slate-900 to-slate-950">
-        <Container className="text-center max-w-3xl relative z-10">
-          <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-6">
-            Ready to Stop Scrolling & Start Living?
-          </h2>
-          <p className="text-slate-300 text-lg mb-10">
-            Choose Kodaikanal, Ooty, or Valparai. No accounts, no password headaches — just instant human travel planning.
-          </p>
+      {/* G. TRUST SECTION */}
+      <section className="py-14 md:py-16 bg-[#F5F7FA] border-t border-[#E5E7EB]">
+        <Container>
+          <div className="max-w-2xl mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#172B4D]">
+              Why Travellers Trust Friendli Tripz
+            </h2>
+            <p className="text-sm text-[#64748B] mt-1.5">
+              Quality over quantity — built around clear accountability and honest communication.
+            </p>
+          </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button href={ROUTES.PLANNER} variant="primary" size="lg" icon={<Sparkles className="w-5 h-5" />}>
-              Start Planning
-            </Button>
-            <Button href={ROUTES.ENQUIRE} variant="outline" size="lg" icon={<MessageSquare className="w-5 h-5 text-brand-orange" />} className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800">
-              Submit Enquiry
-            </Button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {TRUST_PILLARS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="bg-white border border-[#E5E7EB] rounded-2xl p-6 space-y-2.5"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#172B4D]">{item.title}</h3>
+                  <p className="text-xs text-[#64748B] leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </Container>
       </section>

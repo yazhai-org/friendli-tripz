@@ -5,7 +5,13 @@ import { CustomerBookingSummary } from '@/lib/types/dashboard';
 
 export async function getCustomerBookings(): Promise<CustomerBookingSummary[]> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return [];
+  }
 
   const { data, error } = await supabase
     .from('bookings')
@@ -31,25 +37,11 @@ export async function getCustomerBookings(): Promise<CustomerBookingSummary[]> {
         )
       )
     `)
+    .eq('created_by', user.id)
     .order('created_at', { ascending: false });
 
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: '55555555-5555-5555-5555-555555555502',
-        bookingCode: 'FT-2026-9001',
-        title: 'Misty Kodaikanal Escape',
-        destinationName: 'Kodaikanal',
-        startDate: '2026-10-15',
-        endDate: '2026-10-18',
-        passengerCount: 2,
-        totalGrossAmount: 29000,
-        depositPaid: 7250,
-        balanceDue: 21750,
-        status: 'confirmed',
-        createdAt: new Date().toISOString(),
-      }
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data.map((b: any) => {
@@ -76,4 +68,44 @@ export async function getCustomerBookings(): Promise<CustomerBookingSummary[]> {
       createdAt: b.created_at,
     };
   });
+}
+
+export async function lookupCustomerBooking(queryInput: string): Promise<
+  Array<{
+    id: string;
+    booking_code: string;
+    lead_booker_name: string;
+    status: string;
+    start_date: string;
+    passenger_count: number;
+    total_gross_amount: number;
+  }>
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return [];
+  }
+
+  const sanitized = queryInput.trim().replace(/[%_'"\\;]/g, '');
+  if (sanitized.length < 4) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('id, booking_code, lead_booker_name, status, start_date, passenger_count, total_gross_amount')
+    .eq('created_by', user.id)
+    .or(`booking_code.eq.${sanitized},lead_booker_phone.eq.${sanitized},lead_booker_email.eq.${sanitized}`)
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data;
 }

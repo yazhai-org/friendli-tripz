@@ -44,6 +44,16 @@ export default async function EnquiryDetailPage({
     redirect('/admin/login');
   }
 
+  const { requirePermission, AuthorizationError } = await import('@/lib/rbac/authorize');
+  try {
+    await requirePermission('enquiry.view');
+  } catch (err) {
+    if (err instanceof AuthorizationError && err.status === 401) {
+      redirect('/admin/login');
+    }
+    redirect('/admin/access-denied?reason=forbidden');
+  }
+
   // Fetch CORE ENQUIRY
   const { data: enquiry, error: enqError } = await supabase
     .from('enquiries')
@@ -80,7 +90,7 @@ export default async function EnquiryDetailPage({
       .eq('enquiry_id', targetId)
       .order('created_at', { ascending: false }),
     supabase
-      .from('enquiry_history')
+      .from('enquiry_status_history')
       .select('*')
       .eq('enquiry_id', targetId)
       .order('created_at', { ascending: false }),
@@ -93,6 +103,7 @@ export default async function EnquiryDetailPage({
       .from('admin_profiles')
       .select('id, full_name, role')
       .eq('is_active', true)
+      .eq('status', 'active')
       .order('full_name'),
     supabase
       .from('admin_profiles')

@@ -12,18 +12,19 @@ import { FooterColumn } from '@/components/v2/FooterColumn';
 
 export const Footer: React.FC = () => {
   const exploreLinks = [
-    { label: 'Destinations', href: ROUTES.DESTINATIONS },
-    { label: 'Experiences', href: ROUTES.EXPERIENCES },
-    { label: 'Trip Packages', href: ROUTES.PACKAGES },
-    { label: 'Custom Group Trips', href: ROUTES.PLANNER },
-    { label: 'Track Booking', href: ROUTES.TRACK_TRIP },
+    { label: 'Bus Booking', href: ROUTES.BUS },
+    { label: 'Train Booking', href: ROUTES.TRAIN },
+    { label: 'Hotel Booking', href: ROUTES.HOTELS },
+    { label: 'Bulk & Wedding Travel', href: ROUTES.BULK_TRAVEL },
+    { label: 'B2B Partners', href: ROUTES.B2B_PARTNERS },
   ];
 
   const resourceLinks = [
+    { label: 'Travel Assistance', href: ROUTES.TRAVEL_ASSISTANCE },
+    { label: 'Travel Guides', href: ROUTES.TRAVEL_GUIDES },
+    { label: 'Track Booking', href: ROUTES.TRACK_TRIP },
     { label: 'About Us', href: ROUTES.ABOUT },
-    { label: 'Travel Blogs', href: ROUTES.BLOGS },
-    { label: 'Trip FAQs', href: ROUTES.FAQS },
-    { label: 'Traveller Reviews', href: ROUTES.REVIEWS },
+    { label: 'Contact', href: ROUTES.CONTACT },
   ];
 
   const legalLinks = [

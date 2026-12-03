@@ -1,6 +1,7 @@
 import React from 'react';
+import { redirect } from 'next/navigation';
 import { getLiveTripExecutionDetails } from '@/lib/actions/execution';
-import { Phone, Car, Hotel, ShieldAlert, QrCode, WifiOff, CheckCircle2, Clock } from 'lucide-react';
+import { Phone, Car, ShieldAlert, QrCode, WifiOff, Clock } from 'lucide-react';
 import Image from 'next/image';
 
 export async function generateMetadata({ params }: { params: Promise<{ bookingId: string }> }) {
@@ -14,6 +15,10 @@ export async function generateMetadata({ params }: { params: Promise<{ bookingId
 export default async function LiveTripPage({ params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = await params;
   const execution = await getLiveTripExecutionDetails(bookingId);
+
+  if (!execution) {
+    redirect('/dashboard/bookings');
+  }
 
   return (
     <main className="min-h-screen bg-slate-900 text-white py-10 px-4 sm:px-6 lg:px-8">

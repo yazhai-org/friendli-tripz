@@ -16,16 +16,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const targetStatus = status || (isActive ? 'active' : 'inactive');
+    const targetStatus =
+      typeof status === 'string' && ['active', 'inactive', 'suspended'].includes(status)
+        ? status
+        : typeof isActive === 'boolean'
+          ? isActive
+            ? 'active'
+            : 'inactive'
+          : null;
+
+    if (!targetStatus) {
+      return NextResponse.json(
+        { success: false, error: 'Valid target status (active, inactive, suspended) is required.' },
+        { status: 400 }
+      );
+    }
+
     const targetIsActive = targetStatus === 'active';
 
     const requiredPermission = targetIsActive ? 'team.activate' : 'team.deactivate';
 
     const caller = await requirePermission(requiredPermission);
 
-    if (targetUserId === caller.userId && caller.role === 'owner' && !targetIsActive) {
+    if (targetUserId === caller.userId && !targetIsActive) {
       return NextResponse.json(
-        { success: false, error: 'As Owner, you cannot suspend or deactivate your own account. Use Transfer Ownership first.' },
+        { success: false, error: 'You cannot suspend or deactivate your own account.' },
         { status: 400 }
       );
     }

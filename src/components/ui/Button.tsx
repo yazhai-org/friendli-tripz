@@ -31,21 +31,21 @@ export const Button: React.FC<ButtonProps> = ({
 
   const sizeStyles = {
     sm: 'px-4 py-2 text-sm gap-1.5',
-    md: 'px-5 py-2.5 text-base gap-2',
-    lg: 'px-7 py-3.5 text-lg gap-2.5 shadow-button',
+    md: 'px-5 py-2.5 text-sm gap-2',
+    lg: 'px-6 py-3 text-base gap-2',
   };
 
   const variantStyles = {
     primary:
-      'bg-brand-orange text-white hover:bg-brand-orange-hover focus-visible:ring-brand-orange shadow-button',
+      'bg-[#2563EB] text-white hover:bg-[#1D4ED8] focus-visible:ring-[#2563EB]',
     secondary:
-      'bg-brand-navy text-white hover:bg-brand-navy-dark focus-visible:ring-brand-navy',
+      'bg-white text-[#2563EB] border border-[#E5E7EB] hover:bg-[#F5F7FA] focus-visible:ring-[#2563EB]',
     outline:
-      'border-2 border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-white focus-visible:ring-brand-navy',
+      'bg-white border border-[#E5E7EB] text-[#172B4D] hover:bg-[#F5F7FA] focus-visible:ring-[#2563EB]',
     ghost:
-      'text-brand-navy hover:bg-brand-soft-navy focus-visible:ring-brand-navy',
+      'text-[#172B4D] hover:bg-[#F5F7FA] focus-visible:ring-[#2563EB]',
     white:
-      'bg-white text-brand-navy hover:bg-brand-warm focus-visible:ring-white shadow-md',
+      'bg-white text-[#172B4D] border border-[#E5E7EB] hover:bg-[#F5F7FA] focus-visible:ring-[#2563EB]',
   };
 
   const combinedClasses = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`;
