@@ -35,14 +35,11 @@ ON financial_ledger_entries
 FOR SELECT TO authenticated 
 USING (is_active_admin(auth.uid()));
 
--- 3. HARDEN RLS POLICIES FOR SECURITY AND AUDIT LOGS
+-- 3. HARDEN RLS POLICIES FOR SECURITY LOGS
 ALTER TABLE security_logs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE system_logs ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "System security_logs full" ON security_logs;
-DROP POLICY IF EXISTS "System system_logs full" ON system_logs;
 DROP POLICY IF EXISTS "Admin security_logs select" ON security_logs;
-DROP POLICY IF EXISTS "Admin system_logs select" ON system_logs;
 
 CREATE POLICY "Admin security_logs select" 
 ON security_logs 
@@ -51,15 +48,5 @@ USING (is_active_admin(auth.uid()));
 
 CREATE POLICY "System security_logs insert" 
 ON security_logs 
-FOR INSERT TO authenticated 
-WITH CHECK (true);
-
-CREATE POLICY "Admin system_logs select" 
-ON system_logs 
-FOR SELECT TO authenticated 
-USING (is_active_admin(auth.uid()));
-
-CREATE POLICY "System system_logs insert" 
-ON system_logs 
 FOR INSERT TO authenticated 
 WITH CHECK (true);

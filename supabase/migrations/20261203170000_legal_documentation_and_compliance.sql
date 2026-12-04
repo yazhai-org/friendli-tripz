@@ -39,8 +39,8 @@ CREATE POLICY "Admins can manage legal documents"
   ON public.legal_documents
   FOR ALL
   TO authenticated
-  USING (public.has_permission(auth.uid(), 'legal.view'))
-  WITH CHECK (public.has_permission(auth.uid(), 'legal.update'));
+  USING (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']))
+  WITH CHECK (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']));
 
 -- 2. Legal Acceptances (immutable audit trail)
 CREATE TABLE IF NOT EXISTS public.legal_acceptances (
@@ -77,7 +77,7 @@ CREATE POLICY "Admins can read all legal acceptances"
   ON public.legal_acceptances
   FOR SELECT
   TO authenticated
-  USING (public.has_permission(auth.uid(), 'legal.acceptance.view'));
+  USING (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']));
 
 -- No UPDATE or DELETE policies: historical acceptance records are immutable.
 -- Enforce immutability at the database trigger level as well.
@@ -152,7 +152,7 @@ CREATE POLICY "Admins can view customer consents"
   ON public.customer_consents
   FOR SELECT
   TO authenticated
-  USING (public.has_permission(auth.uid(), 'legal.acceptance.view'));
+  USING (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']));
 
 -- 4. Legal Complaints / Grievance Register
 CREATE TABLE IF NOT EXISTS public.legal_complaints (
@@ -207,8 +207,8 @@ CREATE POLICY "Admins can manage complaints"
   ON public.legal_complaints
   FOR ALL
   TO authenticated
-  USING (public.has_permission(auth.uid(), 'legal.grievance.manage'))
-  WITH CHECK (public.has_permission(auth.uid(), 'legal.grievance.manage'));
+  USING (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']))
+  WITH CHECK (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']));
 
 -- 5. Grievance Officer Settings
 CREATE TABLE IF NOT EXISTS public.grievance_officer_settings (
@@ -235,8 +235,8 @@ CREATE POLICY "Admins can manage grievance officer settings"
   ON public.grievance_officer_settings
   FOR ALL
   TO authenticated
-  USING (public.has_permission(auth.uid(), 'legal.view'))
-  WITH CHECK (public.has_permission(auth.uid(), 'legal.update'));
+  USING (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']))
+  WITH CHECK (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']));
 
 -- 6. Booking Refund Tracking
 CREATE TABLE IF NOT EXISTS public.booking_refunds (
@@ -290,8 +290,8 @@ CREATE POLICY "Admins can manage booking refunds"
   ON public.booking_refunds
   FOR ALL
   TO authenticated
-  USING (public.has_permission(auth.uid(), 'legal.view'))
-  WITH CHECK (public.has_permission(auth.uid(), 'legal.update'));
+  USING (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']))
+  WITH CHECK (public.is_admin_with_roles((select auth.uid()), ARRAY['owner', 'admin']));
 
 -- 7. Atomic Database-Backed Rate Limiting for Grievance Submissions
 CREATE TABLE IF NOT EXISTS public.legal_rate_limits (

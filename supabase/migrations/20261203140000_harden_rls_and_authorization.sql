@@ -85,12 +85,12 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.active_owner_count()
-RETURNS bigint
+RETURNS integer
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT count(*)
+  SELECT count(*)::integer
   FROM public.admin_profiles
   WHERE role = 'owner'
     AND is_active = true
@@ -102,7 +102,7 @@ CREATE OR REPLACE FUNCTION public.update_enquiry_status(
   p_new_status text,
   p_admin_id uuid DEFAULT auth.uid()
 )
-RETURNS void
+RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
@@ -147,6 +147,8 @@ BEGIN
     p_new_status,
     v_caller
   );
+
+  RETURN json_build_object('success', true, 'status', p_new_status, 'previous_status', v_old_status);
 END;
 $$;
 
@@ -1566,11 +1568,6 @@ CREATE POLICY "packages_admin_delete"
 ALTER TABLE public.package_releases ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admin package_releases full" ON public.package_releases;
 DROP POLICY IF EXISTS "Public package_releases select" ON public.package_releases;
-CREATE POLICY "package_releases_public_select"
-  ON public.package_releases
-  FOR SELECT
-  TO anon, authenticated
-  USING (status IN ('active', 'published'));
 CREATE POLICY "package_releases_admin_select"
   ON public.package_releases
   FOR SELECT
